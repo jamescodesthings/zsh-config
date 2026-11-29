@@ -10,6 +10,9 @@
 
 # Latest
 
+- `hub night watch` - 2026-11-29, night mode nudges stalled children itself. More: `cheat hub night`
+- `ha` - 2026-11-29, a menu of what can be done under each action; the bar shows only the navigation keys. More: `cheat hub action pick`
+- `hub reports serve --open` - 2026-11-28, a local reader for the desktop reports. More: `cheat hub reports`
 - `ha` - 2026-11-27, pick draws inline under the prompt; ha --fullscreen for the old screen. More: `cheat hub action pick`
 - `hub action note <id> -` - 2026-11-27, notes and context keep line breaks and lists in ha and show. More: `cheat hub action add`
 - `ha` - 2026-11-27, typing a note no longer flashes the screen; z starts a note (snooze is hub action snooze). More: `cheat hub action pick`
@@ -24,9 +27,6 @@
 - `ha robot -r` - 2026-11-25, list, show and edit catch up with pick: hub action list takes a repo filter and -r for newest first, as pick does. More: `cheat hub action list`
 - `hub action list -s zebra` - 2026-11-25, only the actions whose text, a note or an answer mentions the word, case blind. More: `cheat hub action list`
 - `hub action snooze 41`, `z` - 2026-11-25, snooze an action until 07:00 the next morning, out of pick and the waiting count; z in pick does it, u undoes it. More: `cheat hub action pick`
-- `e`, `E`, `t` - 2026-11-25, pick keys: e edits an action in a form, E opens its context in your editor, t or Space ticks a checklist box. More: `cheat hub action pick`
-- `hub down all` - 2026-11-26, all, children and idle now skip your own Claude sessions; name one to act on it. More: `cheat hub target`
-- `hub action add --step ... --option 'A|...'` - 2026-11-26, actions carry numbered steps and selectable options; show and hap fold notes, t toggles. More: `cheat hub action add`
 
 # See also
 
