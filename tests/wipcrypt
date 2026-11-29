@@ -19,6 +19,25 @@ trap 'rm -rf -- "${TMPS[@]}"' EXIT
 unset HUB_ENV_FILE HUB_WIP_PAIRS HUB_KEY_USERS \
   HUB_ROOT HUB_CONTENT_ROOT HUB_DIR KEY_DIR WIPCRYPT_KEY_CMD
 
+# wipcrypt mints a new ciphertext slug with a call to random-word-api through
+# curl. A stub answers it instead, so no test reaches the network: each call
+# prints two words numbered from a counter, so every slug is unique and the
+# runs stay independent when suites run in parallel. Any other curl call fails.
+CURL_STUB=$(mktemp -d)
+TMPS+=("$CURL_STUB")
+cat > "$CURL_STUB/curl" <<EOF
+#!/bin/sh
+case "\$*" in
+  *random-word-api*)
+    n=\$(cat "$CURL_STUB/n" 2>/dev/null || echo 0); n=\$((n + 1))
+    echo \$n > "$CURL_STUB/n"
+    printf '["stub%sa","stub%sb"]' "\$n" "\$n" ;;
+  *) echo "curl stub: unexpected call: \$*" >&2; exit 7 ;;
+esac
+EOF
+chmod +x "$CURL_STUB/curl"
+export PATH="$CURL_STUB:$PATH"
+
 check() {
   local name="$1" expected="$2" actual="$3"
   if [[ "$actual" == "$expected" ]]; then
