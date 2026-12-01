@@ -10,6 +10,8 @@
 
 # Latest
 
+- `hub reports` - 2026-12-01, reports now publish to ~/Downloads/00-main/hub/reports. More: `cheat hub reports`
+- `downloads-extract` - 2026-12-01, output now in ~/.cache/hub/downloads-extract, never ~/Downloads. More: `cheat downloads-extract`
 - `had 41` - 2026-12-01, alias had is hub action done. More: `cheat hub action`
 - `hub night watch` - 2026-11-29, night mode nudges stalled children itself. More: `cheat hub night`
 - `ha` - 2026-11-29, a menu of what can be done under each action; the bar shows only the navigation keys. More: `cheat hub action pick`
@@ -26,8 +28,6 @@
 - `☾ 07:00` - 2026-11-26, the Claude status line shows a moon while hub night is on; HUB_NIGHT_BADGE=0 hides it. More: `cheat hub night`
 - `cheat hub` - 2026-11-26, regrouped by what you are doing, an actions section, new `cheat updating`. More: `cheat updating`
 - `ha robot -r` - 2026-11-25, list, show and edit catch up with pick: hub action list takes a repo filter and -r for newest first, as pick does. More: `cheat hub action list`
-- `hub action list -s zebra` - 2026-11-25, only the actions whose text, a note or an answer mentions the word, case blind. More: `cheat hub action list`
-- `hub action snooze 41`, `z` - 2026-11-25, snooze an action until 07:00 the next morning, out of pick and the waiting count; z in pick does it, u undoes it. More: `cheat hub action pick`
 
 # See also
 
