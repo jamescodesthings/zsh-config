@@ -10,6 +10,8 @@
 
 # Latest
 
+- `ha`, `a` - 2026-12-02, pick has an Approve choice: a approves the action as it is now, with an optional line of text. More: `cheat hub action pick`
+- `where are we at` - 2026-12-02, status-recap answers in three parts: just now, the bigger picture, and what waits on you with what each unblocks. More: `cheat skill status-recap`
 - `hub reports` - 2026-12-02, reports now publish to ~/projects/claude/hub/reports. More: `cheat hub reports`
 - `hub reports` - 2026-12-01, reports now publish to ~/Downloads/00-main/hub/reports. More: `cheat hub reports`
 - `downloads-extract` - 2026-12-01, output now in ~/.cache/hub/downloads-extract, never ~/Downloads. More: `cheat downloads-extract`
@@ -26,8 +28,6 @@
 - `hub review run <target>` - 2026-11-26, repeats a review until a blind pass finds nothing new above p2. More: `cheat hub review`
 - `hub reports` - 2026-11-26, reports for you to read, filed to ~/Desktop/claude-reports with a zip each; check, read and archive. More: `cheat hub reports`
 - `hub resolve end` - 2026-11-26, burn-down chart in the resolve report and a copy on ~/Desktop/hub-reports with a 'Read the overnight report' check action. More: `cheat hub resolve`
-- `☾ 07:00` - 2026-11-26, the Claude status line shows a moon while hub night is on; HUB_NIGHT_BADGE=0 hides it. More: `cheat hub night`
-- `cheat hub` - 2026-11-26, regrouped by what you are doing, an actions section, new `cheat updating`. More: `cheat updating`
 
 # See also
 
