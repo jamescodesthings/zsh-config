@@ -55,6 +55,7 @@ macOS `/etc/zprofile` runs `path_helper` after `.zshenv` and pushes the system p
 
 `.zshenv` has already run, so `CUSTOM_DIR`, `PATH`, `private.zsh` and the `projects/*.env.zsh` drop-ins are in place.
 
+0. `cwd-guard.zsh` - defines `_cwd_guard` and runs it once: when the shell's folder no longer exists (or `$PWD` is not absolute, as zsh leaves it when started in a deleted folder), it moves to the nearest parent that exists, else `~/Downloads`, else `~`, silently, keeping `$?` for the hooks after it. It stops iTerm2's "Reuse previous session's directory" from handing a dead folder to new panes, which stalls them, and gitstatus from starting in one. `tests/cwd-guard` covers it
 1. p10k instant prompt, when its cache exists
 2. `zsh_options.zsh` — setopt flags
 3. `env.zsh` — interactive exports; its last line sources `load_box_env.zsh` (see below)
@@ -66,6 +67,7 @@ macOS `/etc/zprofile` runs `path_helper` after `.zshenv` and pushes the system p
 9. `wrap-progress.zsh` - when `progress` is installed, autoloads the `wrappers/` versions of `cp`, `mv`, `tar` and similar, and aliases the originals as `cpo`, `mvo` and so on
 10. `load-direnv.zsh`, `load-fzf.zsh`, `load-iterm2.zsh` (iTerm2's shell integration through a zinit snippet, only on macOS with `TERM_PROGRAM=iTerm.app`), `configs/ls_colors/ls-colors.sh`
 11. `load-projects.zsh` - sources every `projects/*.zsh` except `*.env.zsh`
+12. `_cwd_guard_register` - puts `_cwd_guard` first in `precmd_functions` (p10k's no-op `_p9k_do_nothing` still goes ahead of it), so the folder iTerm2's shell integration reports at each prompt is real. A pane left idle at a prompt is moved at its next prompt
 
 ### Project drop-ins (`projects/`)
 

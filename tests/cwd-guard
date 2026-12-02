@@ -1,0 +1,140 @@
+#!/usr/bin/env zsh
+# Tests cwd-guard.zsh: a shell whose folder was deleted moves to the nearest
+# parent that exists, or to ~/Downloads, then ~, and the last command's exit
+# status reaches the hooks after it. Each case runs in a plain `zsh -f -c`
+# with an empty temp HOME, a temp working folder and PATH emptied, so no
+# external command runs; folders are made and removed with the zsh/files
+# builtins.
+# Run: tests/cwd-guard. Exit 1 on any failure.
+
+REPO_DIR="${0:a:h:h}"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+TMP="${TMP:A}"
+
+failed=0
+function pass() { print -r -- "ok: $1" }
+function fail() { print -r -- "FAIL: $1"; [[ -n "$2" ]] && print -r -- "$2" | sed 's/^/    /'; failed=1 }
+function expect() {
+  if [[ "$2" == "$3" ]]; then pass "$1"; else fail "$1" "want: $3"$'\n'"got:  $2"; fi
+}
+
+# guard <home> <script>: runs <script> in a plain zsh with HOME=<home>, no
+# PATH, the zsh/files builtins loaded and cwd-guard.zsh at $GUARD; prints
+# what the script prints, stdout and stderr together
+function guard() {
+  HOME="$1" GUARD="$REPO_DIR/cwd-guard.zsh" zsh -f -c '
+    path=()
+    zmodload zsh/files
+    '"$2" < /dev/null 2>&1
+}
+
+mkdir -p "$TMP/case1/home/a/b/c"
+expect "a deleted folder moves to its parent" "$(guard "$TMP/case1/home" '
+  source "$GUARD"
+  cd "$HOME/a/b/c"
+  rmdir "$HOME/a/b/c"
+  _cwd_guard
+  print -r -- "$PWD"
+')" "$TMP/case1/home/a/b"
+
+mkdir -p "$TMP/case2/home/a/b/c"
+expect "a deleted chain moves to the nearest parent that exists" "$(guard "$TMP/case2/home" '
+  source "$GUARD"
+  cd "$HOME/a/b/c"
+  rmdir "$HOME/a/b/c" "$HOME/a/b"
+  _cwd_guard
+  print -r -- "$PWD"
+')" "$TMP/case2/home/a"
+
+mkdir -p "$TMP/case3/home/Downloads" "$TMP/case3/home/x"
+expect "a relative PWD falls back to ~/Downloads" "$(guard "$TMP/case3/home" '
+  source "$GUARD"
+  cd "$HOME/x"
+  PWD=.
+  _cwd_guard
+  print -r -- "$PWD"
+')" "$TMP/case3/home/Downloads"
+
+mkdir -p "$TMP/case4/home/x"
+expect "with no ~/Downloads it falls back to ~" "$(guard "$TMP/case4/home" '
+  source "$GUARD"
+  cd "$HOME/x"
+  PWD=.
+  _cwd_guard
+  print -r -- "$PWD"
+')" "$TMP/case4/home"
+
+mkdir -p "$TMP/case5/home/keep"
+expect "a folder that exists is left alone" "$(guard "$TMP/case5/home" '
+  source "$GUARD"
+  cd "$HOME/keep"
+  _cwd_guard
+  print -r -- "$PWD"
+')" "$TMP/case5/home/keep"
+
+mkdir -p "$TMP/case6/home/a/b"
+expect "the exit status passes through when the folder is gone" "$(guard "$TMP/case6/home" '
+  source "$GUARD"
+  cd "$HOME/a/b"
+  rmdir "$HOME/a/b"
+  false
+  _cwd_guard
+  print -r -- "status=$?"
+')" "status=1"
+
+expect "the exit status passes through when the folder exists" "$(guard "$TMP/case6/home" '
+  source "$GUARD"
+  ( exit 3 )
+  _cwd_guard
+  print -r -- "status=$?"
+')" "status=3"
+
+mkdir -p "$TMP/case7/home/a/b"
+expect "the guard prints nothing" "$(guard "$TMP/case7/home" '
+  setopt auto_pushd
+  source "$GUARD"
+  cd "$HOME/a/b"
+  rmdir "$HOME/a/b"
+  _cwd_guard
+')" ""
+
+mkdir -p "$TMP/case8/home/a/b"
+expect "chpwd hooks run after the move" "$(guard "$TMP/case8/home" '
+  source "$GUARD"
+  cd "$HOME/a/b"
+  rmdir "$HOME/a/b"
+  function seen() { print -r -- "chpwd: $PWD" >> "$HOME/seen" }
+  chpwd_functions=(seen)
+  _cwd_guard
+  print -r -- "$(<$HOME/seen)"
+')" "chpwd: $TMP/case8/home/a"
+
+mkdir -p "$TMP/case11/home/a"
+expect "a folder deleted and made again re-enters the new one" "$(guard "$TMP/case11/home" '
+  source "$GUARD"
+  cd "$HOME/a"
+  rmdir "$HOME/a"
+  mkdir "$HOME/a"
+  print -r -- "new" > "$HOME/a/marker"
+  _cwd_guard
+  print -r -- "$PWD $(<marker)"
+')" "$TMP/case11/home/a new"
+
+mkdir -p "$TMP/case9/home"
+expect "register puts the guard first, once" "$(guard "$TMP/case9/home" '
+  precmd_functions=(one _cwd_guard two)
+  source "$GUARD"
+  _cwd_guard_register
+  _cwd_guard_register
+  print -r -- "${(j: :)precmd_functions}"
+')" "_cwd_guard one two"
+
+mkdir -p "$TMP/case10/home/Downloads"
+expect "sourcing the file moves a shell that started in a deleted folder" "$(cd "$TMP/case10/home" && guard "$TMP/case10/home" '
+  PWD=.
+  source "$GUARD"
+  print -r -- "$PWD"
+')" "$TMP/case10/home/Downloads"
+
+exit $failed
