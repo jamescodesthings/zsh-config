@@ -25,8 +25,8 @@ printf 'HTML:%s\n' "$in" > "$out"
 S
 # file: everything is text
 printf '#!/bin/sh\necho text/plain\n' > "$BIN/file"
-# weasyprint <html> <pdf>: the pdf holds the html's text
-printf '#!/bin/sh\ncat "$1" > "$2"\n' > "$BIN/weasyprint"
+# weasyprint <html> <pdf>: the pdf holds the html's text; logs FONTCONFIG_FILE
+printf '#!/bin/sh\necho "FONTCONFIG_FILE=$FONTCONFIG_FILE" >> "$WEASY_LOG"\ncat "$1" > "$2"\n' > "$BIN/weasyprint"
 # qpdf: --empty --pages a b -- out concatenates; anything else copies in to out
 cat > "$BIN/qpdf" <<'S'
 #!/bin/sh
@@ -40,9 +40,11 @@ for a; do last2="$last"; last="$a"; done
 cp "$last2" "$last"
 S
 chmod +x "$BIN"/*
-export QPDF_LOG="$TMP/qpdf.log" QPDF_TMP="$TMP/qpdf.tmp"
+export QPDF_LOG="$TMP/qpdf.log" QPDF_TMP="$TMP/qpdf.tmp" WEASY_LOG="$TMP/weasy.log"
 # macOS's built-in join script is the last fallback; point it nowhere
 export MD_TO_PDF_JOIN="$TMP/no-join"
+# the fontconfig cases expect no FONTCONFIG_FILE from outside
+unset FONTCONFIG_FILE
 
 failed=0
 function pass() { print -r -- "ok: $1" }
@@ -131,6 +133,26 @@ check "no merge tool: exit 1" "$CODE" 1
 [[ "$OUT" == *"install qpdf"* ]] && pass "no merge tool: install hint" || fail "no merge tool: install hint" "$OUT"
 [[ ! -f "$TMP/proj/zz.pdf" ]] && pass "no merge tool: nothing converted" || fail "no merge tool: nothing converted"
 mv "$BIN/qpdf.off" "$BIN/qpdf"
+
+# colour emoji fonts: weasyprint runs under the shipped fontconfig, which
+# rejects Apple Color Emoji, unless the caller set FONTCONFIG_FILE
+tree
+rm -f "$WEASY_LOG"
+run "$TMP/proj" "$TMP/proj/zz.md"
+check "fontconfig: exit 0" "$CODE" 0
+check "fontconfig: the shipped file" "$(<"$WEASY_LOG")" "FONTCONFIG_FILE=$REPO_DIR/configs/fontconfig/no-color-emoji.conf"
+rm -f "$WEASY_LOG"
+FONTCONFIG_FILE="$TMP/mine.conf" run "$TMP/proj" "$TMP/proj/zz.md"
+check "fontconfig: the caller's FONTCONFIG_FILE wins" "$(<"$WEASY_LOG")" "FONTCONFIG_FILE=$TMP/mine.conf"
+conf="$(<"$REPO_DIR/configs/fontconfig/no-color-emoji.conf")"
+[[ "$conf" == *"<string>Apple Color Emoji</string>"* && "$conf" == *"<rejectfont>"* ]] \
+  && pass "fontconfig: rejects Apple Color Emoji" || fail "fontconfig: rejects Apple Color Emoji"
+css="$(<"$REPO_DIR/configs/md/md.css")"
+print_css="${css#*@media print \{}"
+[[ "$print_css" != "$css" && "$print_css" == *'Arial, "Noto Emoji", sans-serif'* && "$print_css" == *'Menlo, "Noto Emoji", monospace'* ]] \
+  && pass "css: Noto Emoji in the print body and code stacks" || fail "css: Noto Emoji in the print body and code stacks"
+[[ "${css%%@media print*}" != *'Noto Emoji'* ]] \
+  && pass "css: the screen stacks keep colour emoji" || fail "css: the screen stacks keep colour emoji"
 
 # usage errors
 run "$TMP/proj" -r

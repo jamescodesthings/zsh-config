@@ -47,6 +47,9 @@ brew "pandoc"
 brew "weasyprint"
 brew "exiftool"
 brew "qpdf"
+# monochrome emoji for md.css, so PDFs never embed Apple Color Emoji
+# (configs/fontconfig/no-color-emoji.conf rejects it)
+cask "font-noto-emoji"
 
 # python-build: asdf compiles every python from source
 brew "openssl@3"

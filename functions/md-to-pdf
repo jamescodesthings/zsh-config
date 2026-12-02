@@ -254,7 +254,16 @@ function _md-to-pdf-one() {
 
     local pdf="$workdir/$name.pdf"
     local messages
-    messages="$(weasyprint "$workdir/$name.html" "$pdf" 2>&1)"
+    # Keep colour emoji fonts (Apple Color Emoji) out of the PDF: Acrobat
+    # cannot extract them. A FONTCONFIG_FILE the caller set wins; without
+    # the shipped file weasyprint runs on the usual config.
+    local fontconfig="${FONTCONFIG_FILE:-${CUSTOM_DIR:-$HOME/.custom}/configs/fontconfig/no-color-emoji.conf}"
+    [[ -r "$fontconfig" ]] || fontconfig="${FONTCONFIG_FILE:-}"
+    if [[ -n "$fontconfig" ]]; then
+      messages="$(FONTCONFIG_FILE="$fontconfig" weasyprint "$workdir/$name.html" "$pdf" 2>&1)"
+    else
+      messages="$(weasyprint "$workdir/$name.html" "$pdf" 2>&1)"
+    fi
     local weasyprint_status=$?
     if (( interrupted )); then
       return 130
