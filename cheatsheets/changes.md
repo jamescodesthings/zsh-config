@@ -10,6 +10,7 @@
 
 # Latest
 
+- `cmd+t` - 2026-12-02, a shell whose folder was deleted moves to the nearest parent at its next prompt, so iTerm's new tabs and panes stop stalling on an unavailable folder. More: `cheat iterm2`
 - `ha`, `a` - 2026-12-02, pick has an Approve choice: a approves the action as it is now, with an optional line of text. More: `cheat hub action pick`
 - `where are we at` - 2026-12-02, status-recap answers in three parts: just now, the bigger picture, and what waits on you with what each unblocks. More: `cheat skill status-recap`
 - `hub reports` - 2026-12-02, reports now publish to ~/projects/claude/hub/reports. More: `cheat hub reports`
@@ -27,7 +28,6 @@
 - `hub dropped` - 2026-11-26, lists work a dropped or killed session left; --pickup works a guarded ladder. More: `cheat hub dropped`
 - `hub review run <target>` - 2026-11-26, repeats a review until a blind pass finds nothing new above p2. More: `cheat hub review`
 - `hub reports` - 2026-11-26, reports for you to read, filed to ~/Desktop/claude-reports with a zip each; check, read and archive. More: `cheat hub reports`
-- `hub resolve end` - 2026-11-26, burn-down chart in the resolve report and a copy on ~/Desktop/hub-reports with a 'Read the overnight report' check action. More: `cheat hub resolve`
 
 # See also
 

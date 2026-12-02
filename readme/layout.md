@@ -22,7 +22,7 @@ install, install.zsh, update the sh bootstrap, the installer and the update runn
 
 `.zshenv` runs for every zsh and prints nothing. It sets `CUSTOM_DIR`, puts `functions/` on `fpath`, builds `PATH`, sets editors, then reads `private.zsh` and every `projects/*.env.zsh`.
 
-`.zshrc` runs for interactive shells. In order: the p10k instant prompt, options, interactive environment, zinit, the prompt, plugins, completions (the one `compinit`), aliases, wrappers, direnv, fzf and the terminal hooks, then every `projects/*.zsh`.
+`.zshrc` runs for interactive shells. In order: a check that moves the shell out of a deleted folder (and runs again before every prompt), the p10k instant prompt, options, interactive environment, zinit, the prompt, plugins, completions (the one `compinit`), aliases, wrappers, direnv, fzf and the terminal hooks, then every `projects/*.zsh`.
 
 ## Changing it with an agent
 

@@ -19,7 +19,8 @@ if is osx && [[ "$TERM_PROGRAM" == iTerm.app ]]; then
   typeset -g _iterm2_cmd_start="" _iterm2_last_status=0
   # preexec: a command is about to run
   function _iterm2_preexec() { _iterm2_cmd_start=$EPOCHREALTIME }
-  # first precmd hook: keep the command's status before any hook changes $?
+  # first precmd hook after _cwd_guard (which passes $? on): keep the
+  # command's status before any other hook changes it
   function _iterm2_capture() { _iterm2_last_status=$? }
 
   function _iterm2_status_vars() {
