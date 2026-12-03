@@ -10,6 +10,7 @@
 
 # Latest
 
+- `hub stop all` - 2026-12-03, stop within a minute: ask, wait 30s, force the rest onto a wip branch; hub up resumes the busy ones. More: `cheat hub stop`
 - `hub clear robot --now` - 2026-12-02, force clear: no safe-point ask, work saved on a wip branch, fresh start on the next send; hub status shows ctx% bands and cost. More: `cheat hub clear`
 - `md-to-pdf notes.md` - 2026-12-02, emoji print in monochrome Noto Emoji, so Acrobat no longer warns it cannot extract Apple Color Emoji. More: `cheat md-to-pdf`
 - `cmd+t` - 2026-12-02, a shell whose folder was deleted moves to the nearest parent at its next prompt, so iTerm's new tabs and panes stop stalling on an unavailable folder. More: `cheat iterm2`
@@ -27,7 +28,6 @@
 - `ha` - 2026-11-27, typing a note no longer flashes the screen; z starts a note (snooze is hub action snooze). More: `cheat hub action pick`
 - `hub night check` - 2026-11-26, checks the access open actions need before a night; hub night on --wait refuses while any is missing. More: `cheat hub night`
 - `ha` - 2026-11-26, pick shows Action #id (N outstanding); notes have a cursor, Enter saves, Esc cancels; Esc returns to the walk from any sub-view. More: `cheat hub action pick`
-- `hub dropped` - 2026-11-26, lists work a dropped or killed session left; --pickup works a guarded ladder. More: `cheat hub dropped`
 
 # See also
 
