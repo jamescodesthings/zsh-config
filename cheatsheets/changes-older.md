@@ -4,6 +4,7 @@
 
 # Earlier
 
+- `hub night watch` - 2026-11-29, night mode nudges stalled children itself. More: `cheat hub night`
 - `ha` - 2026-11-29, a menu of what can be done under each action; the bar shows only the navigation keys. More: `cheat hub action pick`
 - `hub reports serve --open` - 2026-11-28, a local reader for the desktop reports. More: `cheat hub reports`
 - `ha` - 2026-11-27, pick draws inline under the prompt; ha --fullscreen for the old screen. More: `cheat hub action pick`
