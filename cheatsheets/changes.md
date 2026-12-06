@@ -10,6 +10,7 @@
 
 # Latest
 
+- `hub sudo` - 2026-12-06, works outside kitty (iTerm), sending James's words as a hub message; hub clear here --now and --due no longer need kitty. More: `cheat hub sudo`
 - `hub action approve 41` - 2026-12-06, hub sudo, approve and the actions skill take a hub message that quotes James as James: an approval is a record, not a gate, so a yes needs no hub sudo or kitty. More: `cheat hub action approve`
 - `hub install` - 2026-12-06, runs by itself when a commit on hub's main changes an install input; the git hooks call zsh/lib/auto-install. More: `cheat hub install`
 - `installed 12:40` - 2026-12-06, the status line shows when hub's automatic install last ran, or `install failed`. More: `cheat hub install`
@@ -27,7 +28,6 @@
 - `hub night watch` - 2026-11-29, night mode nudges stalled children itself. More: `cheat hub night`
 - `ha` - 2026-11-29, a menu of what can be done under each action; the bar shows only the navigation keys. More: `cheat hub action pick`
 - `hub reports serve --open` - 2026-11-28, a local reader for the desktop reports. More: `cheat hub reports`
-- `ha` - 2026-11-27, pick draws inline under the prompt; ha --fullscreen for the old screen. More: `cheat hub action pick`
 
 # See also
 
