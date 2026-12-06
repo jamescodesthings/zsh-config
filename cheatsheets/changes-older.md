@@ -4,6 +4,7 @@
 
 # Earlier
 
+- `hub action note <id> -` - 2026-11-27, notes and context keep line breaks and lists in ha and show. More: `cheat hub action add`
 - `ha` - 2026-11-27, typing a note no longer flashes the screen; z starts a note (snooze is hub action snooze). More: `cheat hub action pick`
 - `hub night check` - 2026-11-26, checks the access open actions need before a night; hub night on --wait refuses while any is missing. More: `cheat hub night`
 - `ha` - 2026-11-26, pick shows Action #id (N outstanding); notes have a cursor, Enter saves, Esc cancels; Esc returns to the walk from any sub-view. More: `cheat hub action pick`
