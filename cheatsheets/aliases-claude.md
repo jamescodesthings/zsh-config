@@ -10,6 +10,8 @@
 - `hap` - hub action pick --answers: only the answers you owe
 - `had` - hub action pick --dos: only the steps you do by hand
 - `hadn [id]` - hub action done: close an action
+- `haf <id>` - hub action focus: automatic work runs only this action and its chain
+- `hah` - hub action hold: hold all automatic work
 - `hal` - hub action list --select: pick an action; Enter opens its report, m marks it read
 - `har` - hub action report --select: pick a report to read
 - `ham` - hub action list --mine: only the actions waiting on you

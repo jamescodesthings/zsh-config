@@ -10,6 +10,7 @@
 
 # Latest
 
+- `haf 523` - 2026-12-06, hub action focus (haf) runs only one action and its chain automatically, and hub action hold (hah) holds all automatic work; the status line shows focus #N or hold. More: `cheat hub action focus`
 - `hub ack <token>` - 2026-12-06, no longer fails after hub stopped waiting: a late ack is recorded and exits 0. More: `cheat hub internal`
 - `hub clear` - 2026-12-06, with no target clears the sessions that need it, and the status line shows one `needs a clear` line. More: `cheat hub clear`
 - `hub clear robot` - 2026-12-06, no longer refuses a busy session: it waits at most --grace (default 30s), then forces, and starts busy sessions fresh. More: `cheat hub clear`
@@ -27,7 +28,6 @@
 - `hub reports` - 2026-12-02, reports now publish to ~/projects/claude/hub/reports. More: `cheat hub reports`
 - `hub reports` - 2026-12-01, reports now publish to ~/Downloads/00-main/hub/reports. More: `cheat hub reports`
 - `downloads-extract` - 2026-12-01, output now in ~/.cache/hub/downloads-extract, never ~/Downloads. More: `cheat downloads-extract`
-- `had 41` - 2026-12-01, alias had is hub action done. More: `cheat hub action`
 
 # See also
 
