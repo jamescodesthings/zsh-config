@@ -10,6 +10,7 @@
 
 # Latest
 
+- `hub clear` - 2026-12-06, with no target clears the sessions that need it, and the status line shows one `needs a clear` line. More: `cheat hub clear`
 - `hub clear robot` - 2026-12-06, no longer refuses a busy session: it waits at most --grace (default 30s), then forces, and starts busy sessions fresh. More: `cheat hub clear`
 - `hub sudo` - 2026-12-06, works outside kitty (iTerm), sending James's words as a hub message; hub clear here --now and --due no longer need kitty. More: `cheat hub sudo`
 - `hub action approve 41` - 2026-12-06, hub sudo, approve and the actions skill take a hub message that quotes James as James: an approval is a record, not a gate, so a yes needs no hub sudo or kitty. More: `cheat hub action approve`
@@ -27,7 +28,6 @@
 - `downloads-extract` - 2026-12-01, output now in ~/.cache/hub/downloads-extract, never ~/Downloads. More: `cheat downloads-extract`
 - `had 41` - 2026-12-01, alias had is hub action done. More: `cheat hub action`
 - `hub night watch` - 2026-11-29, night mode nudges stalled children itself. More: `cheat hub night`
-- `ha` - 2026-11-29, a menu of what can be done under each action; the bar shows only the navigation keys. More: `cheat hub action pick`
 
 # See also
 
