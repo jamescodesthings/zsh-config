@@ -6,7 +6,10 @@
 
 - `cld [args]` - claude in bypass mode; offers to attach when this repo already has a session open
 - `cldr [session]` - resume a claude session in bypass mode, no check
-- `ha [repo] [-r] [-a]`, `hap` - hub action: on a terminal it opens pick to answer the actions waiting on you; hap still works while you switch
+- `ha [repo] [-r] [-a]` - hub action: on a terminal it opens pick to walk everything waiting on you
+- `hap` - hub action pick --answers: only the answers you owe
+- `had` - hub action pick --dos: only the steps you do by hand
+- `hadn [id]` - hub action done: close an action
 - `hal` - hub action list --select: pick an action; Enter opens its report, m marks it read
 - `har` - hub action report --select: pick a report to read
 - `ham` - hub action list --mine: only the actions waiting on you
