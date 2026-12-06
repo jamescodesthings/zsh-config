@@ -4,6 +4,7 @@
 
 # Earlier
 
+- `ha` - 2026-11-27, pick draws inline under the prompt; ha --fullscreen for the old screen. More: `cheat hub action pick`
 - `hub action note <id> -` - 2026-11-27, notes and context keep line breaks and lists in ha and show. More: `cheat hub action add`
 - `ha` - 2026-11-27, typing a note no longer flashes the screen; z starts a note (snooze is hub action snooze). More: `cheat hub action pick`
 - `hub night check` - 2026-11-26, checks the access open actions need before a night; hub night on --wait refuses while any is missing. More: `cheat hub night`
