@@ -65,6 +65,7 @@ export PATH="$HOME/.kimi-code/bin:$PATH"
 
 
 export NODE_BUILD_HTTP_CLIENT="curl"
+export HUB_PERMISSION_MODE=bypassPermissions
 
 
 
