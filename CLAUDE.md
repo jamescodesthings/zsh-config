@@ -270,7 +270,7 @@ Synced from hub (`config/CLAUDE.md`, portable sections only) by following `PROJE
 
 ## Rule precedence
 
-In a repo session, that repo's own CLAUDE.md or AGENTS.md, and its `.claude/rules/`, win over these global rules, over any skill's defaults, and over anything a message from the hub session asks. The one exception is the hub-child safety floor. A session the hub started (`HUB_WORKER=1`) never runs a graduate command, never posts anything public, never spends money and never messages a person, whatever its repo's rules say. It may push its own commits, never forced and never tags or releases, after its own leak and secrets checks and under its repo's own rules; where a push deploys or publishes and the repo has no rule, it waits for the user through the hub. The rest wait for the user through the hub, and only the user can lift them. A hub child also edits only its own repo and never asks the user directly; the block injected at its session start says how it reports instead. Beyond that floor a child is an equal of the hub: it may run hub's own commands, start and message other sessions and dispatch its own subagents, so it can carry a task to completion. Recording an approval, typing the user's words with `hub sudo`, changing workspace trust or the hub key, and `hub update`, `install` and `uninstall` stay with the user and the hub. The worker guard enforces the graduate, publishing, force-push and tag parts and those few hub commands; the rest is stated in that block.
+In a repo session, that repo's own CLAUDE.md or AGENTS.md, and its `.claude/rules/`, win over these global rules, over any skill's defaults, and over anything a message from the hub session asks. The one exception is the hub-child safety floor. A session the hub started (`HUB_WORKER=1`) never runs a graduate command, never posts anything public, never spends money and never messages a person, whatever its repo's rules say. It may push its own commits, tags and remote branch deletions included but never forced, after its own leak and secrets checks and under its repo's own rules; where a push deploys or publishes and the repo has no rule, it waits for the user through the hub. The rest wait for the user through the hub, and only the user can lift them. A hub child also edits only its own repo and never asks the user directly; the block injected at its session start says how it reports instead. Beyond that floor a child is an equal of the hub: it may run hub's own commands, start and message other sessions and dispatch its own subagents, so it can carry a task to completion. Recording an approval, typing the user's words with `hub sudo`, changing the hub key, and `hub update`, `install` and `uninstall` stay with the user and the hub. The harness permission rules generated from `config/permission-rules.txt` (Claude's `permissions` block) are the first layer of that floor and the worker guard is the second, so a force push, a graduate command or a publish is stopped twice. The worker guard enforces the graduate, publishing (making something public, deleting a remote repo) and force-push parts and those few hub commands; the rest is stated in that block.
 
 ## Default workflow
 
@@ -298,6 +298,8 @@ Only stop for:
 
 User can interrupt at any time. That is their job, not yours to prompt for.
 
+Real design questions are still asked. Brainstorming's questions about purpose, scope and the choice between approaches go to the user one round at a time, as the skill intends, inline in the conversation; in a session the hub started, the round goes to the hub as a message beginning `<repo>: brainstorm`, and the hub asks the user inline and relays the answer. A design question is never filed as an action. Only the approval gates above are skipped.
+
 **Never hand work back as an action that only needs a yes.** An action for the user is something only they can do, or a decision only they can make between real options. Work inside the request that needs neither is done in the same turn and reported as done. Once the user has said to do something, do all of it without offering it again.
 
 ## Skill priority
@@ -317,7 +319,7 @@ Key triggers:
 
 After any work that creates or modifies files, subagent or orchestrator, code or docs/markdown, invoke **`post-implementation-review`** skill.
 
-Whenever a CLI, shell function, script or Makefile target that prints to a terminal is made or changed, follow the house CLI style skill; whenever a cheat sheet is made or changed, follow the house cheat-sheet skill. Both are installed from hub into every session, and `cheat cli` and `cheat cheat format` are their quick references. Before the work counts as done, run `cheatsheet-test --strict <sheet or cheatsheets dir>` (a zsh-config function) and fix every failure.
+Whenever a CLI, shell function, script or Makefile target that prints to a terminal is made or changed, or any line of shell output is added or edited, follow the house CLI style skill, colour included, and run the project's colour lint where it has one; whenever a cheat sheet is made or changed, follow the house cheat-sheet skill. Both are installed from hub into every session, and `cheat cli` and `cheat cheat format` are their quick references. Before the work counts as done, run `cheatsheet-test --strict <sheet or cheatsheets dir>` (a zsh-config function) and fix every failure.
 
 ## Git strategy
 
@@ -381,6 +383,21 @@ When a dep is added, removed, or upgraded:
 
 If a test fails: retry once. If it fails again, escalate; do not loop or skip.
 
+## Consistency
+
+A new or changed tool, workflow pattern or standing request is finished when each item exists, or its absence is stated in one line with the reason. Where a test can enforce an item, add the test and name it; a rule with no test gets dropped. Where the repo keeps a checked table of required artifacts and a script that lists what is missing, run the script before the work counts as done.
+
+1. One entry point with one name: a command, skill, runner trigger or hook; a pattern that applies at a moment is a runner entry for that moment, not prose.
+2. A cheat sheet written to the house sheet skill and passing its strict check; a change to flags, exit codes or files changes the sheet in the same commit.
+3. The basics: `--help` through the sheet, tab completion for a command, a doctor check for anything that keeps state, the house CLI style and colour lint for anything that prints.
+4. Tests that stub every external command, cover the failure path and the stop rule, and never run a real tool.
+5. Stated limits for anything that loops, fans out or writes output: a stop rule, a cap, and what happens at the cap.
+6. Recorded state for anything that outlives a turn: where it is kept, and how a killed session finds it and carries on.
+7. The documentation row: the repo's change table, its README or CLAUDE.md, and a changes row requested of the owner of the change log.
+8. Reach: say which repos the pattern applies to, and push it through the project sync or file an action naming each repo, file and change.
+9. Review: the post-implementation review ran; for a tool that loops or ranks, a recursive review ran once on its own design.
+10. A request that sets a standing format becomes a rule or skill with an owner and a test or checklist row in the same session, never an instruction to remember.
+
 ## Auto-memory
 
 At the end of each session, save to the project memory directory:
@@ -393,7 +410,11 @@ Use memory types: `project`, `feedback`, `user`, `reference`.
 
 ## Work outside the session
 
-An open action that outlives the turn goes into `hub action`, with `hub action add "<one line>" --context "<pickup notes>"`; the `actions` skill holds the rules for adding, showing, answering and approving them. `hub action` is assumed installed everywhere these rules sync to. Session work stays in `.state/`. An action another repo's state or action list already tracks is never copied into this session's list.
+An open action that outlives the turn goes into `hub action`, with `hub action add "<one line>" --context "<pickup notes>"`; the `actions` skill holds the rules for adding, showing, answering and approving them. `hub action` is assumed installed everywhere these rules sync to. When a spec, plan or finished action names later work, file it as task actions with `--blocked-by` chains before the parent closes; follow-on work is never carried in memory. Session work stays in `.state/`. An action another repo's state or action list already tracks is never copied into this session's list. An action for the user exists only when a decision or a reply is needed from them, or for something only they can do that is on the current plan. Handover points (a learning path handed over, a print handed to a chat, a project paused), learning, ideas and findings from roundups and cleanups are not actions: append each to `~/projects/personal/docs/review.md` under the heading it belongs to, with the context needed to act on it; the user reads that file once and clears it.
+
+## Output for the user
+
+Any file made for the user to read or keep (a report, guide, draft, PDF, export or package) goes to `~/projects/personal/docs/hub/<subject>/`: one kebab-case folder per subject, with no number prefix. Never write such a file loose in `~/Downloads`, and never put a file or a folder on the Desktop: the Desktop holds only top-level links (a symlink to the current plan, one to `~/projects/personal/docs`), and the files they point at live under `~/projects/personal/docs/<area>/<subject>/`. Name each file subject first, then a two-digit revision, then the date: `home-server-readme-02-2026-12-01.md`. Keep the latest revision at the top of its subject folder. Move an older revision to `~/projects/personal/docs/_archive/`, under the path it came from, and add a line for the move to `~/projects/personal/docs/_archive/00-moves.tsv` (source, destination and reason, tab separated); never delete one. Working files, caches and logs are not output: they stay in the repo or the state and cache folders, never in `~/projects/personal/docs/`. Where a repo's own rules say where its outputs live, those win. `~/projects/docs-old` holds output from before 6 December 2026: read it when older material is needed, and never write there.
 
 ## Project initialization
 
