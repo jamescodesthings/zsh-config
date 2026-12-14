@@ -11,6 +11,12 @@
   --page-width: 48rem;
   --rule: rgba(128,128,128,0.35);
   --tint: rgba(128,128,128,0.10);
+  --link: #0b57d0;
+}
+
+/* Screen only: a PDF is always on white. */
+@media screen and (prefers-color-scheme: dark) {
+  :root { --link: #8ab4f8; }
 }
 
 html { font-size: var(--base-font); }
@@ -116,7 +122,13 @@ pre {
 }
 pre code { background: none; padding: 0; font-size: inherit; }
 
-a { color: inherit; text-underline-offset: 0.15em; }
+/* pandoc's own styles turn a and a:visited black in print. [href] matches
+   a:visited's specificity, and this sheet comes later, so the blue wins. */
+a[href] {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 
 @page { size: A4; margin: 16mm 19mm 18mm; }
 
@@ -152,5 +164,4 @@ a { color: inherit; text-underline-offset: 0.15em; }
      one, and repeats its header row on the new page. */
   blockquote, li, tr { break-inside: avoid; }
   thead { display: table-header-group; }
-  a { text-decoration: none; }
 }

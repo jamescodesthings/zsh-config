@@ -154,6 +154,44 @@ print_css="${css#*@media print \{}"
 [[ "${css%%@media print*}" != *'Noto Emoji'* ]] \
   && pass "css: the screen stacks keep colour emoji" || fail "css: the screen stacks keep colour emoji"
 
+# links: blue and underlined on the screen page, in dark mode and in print
+# contrast <hex> <hex>: the WCAG ratio, as a whole number times 100
+function contrast() {
+  zmodload zsh/mathfunc
+  local hex l=() ; local -F v sum ; local -i i
+  for hex in "${1#\#}" "${2#\#}"; do
+    sum=0
+    for i in 1 2 3; do
+      v=$(( 16#${hex[2*i-1,2*i]} / 255.0 ))
+      (( v = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 ))
+      (( sum += v * (i == 1 ? 0.2126 : i == 2 ? 0.7152 : 0.0722) ))
+    done
+    l+=($sum)
+  done
+  (( l[1] < l[2] )) && l=($l[2] $l[1])
+  REPLY=$(( int(100 * (l[1] + 0.05) / (l[2] + 0.05)) ))
+}
+# blue <label> <hex> <background>: blue is the strongest channel, contrast 4.5 up
+function blue() {
+  local h="${2#\#}"
+  if [[ ! "$h" =~ '^[0-9a-f]{6}$' ]]; then
+    fail "css: $1 link colour" "not #rrggbb: $2"; return
+  fi
+  contrast "$2" "$3"
+  (( 16#${h[5,6]} > 16#${h[1,2]} && 16#${h[5,6]} > 16#${h[3,4]} && REPLY >= 450 )) \
+    && pass "css: $1 links are blue with enough contrast" || fail "css: $1 links are blue with enough contrast" "$2 on $3: $REPLY"
+}
+[[ "$css" =~ '--link: (#[0-9a-f]{6});' ]]; light="$match[1]"
+[[ "$css" =~ '@media screen and \(prefers-color-scheme: dark\) \{[^}]*--link: (#[0-9a-f]{6});' ]]; dark="$match[1]"
+# the light background is a table header's tint over white, the darkest one
+blue light "$light" "#eeeeee"
+blue dark "$dark" "#2b2b2b"
+[[ "$css" =~ 'a\[href\] \{([^}]*)\}' ]]; rule="$match[1]"
+[[ "$rule" == *"color: var(--link);"* && "$rule" == *"text-decoration: underline;"* ]] \
+  && pass "css: links take the link colour and an underline" || fail "css: links take the link colour and an underline" "$rule"
+[[ "$css" != *"text-decoration: none"* && "$print_css" != *"--link"* ]] \
+  && pass "css: print keeps the link style" || fail "css: print keeps the link style"
+
 # usage errors
 run "$TMP/proj" -r
 check "-r without a folder: exit 2" "$CODE" 2
