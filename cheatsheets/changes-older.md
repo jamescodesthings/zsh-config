@@ -4,6 +4,8 @@
 
 # Earlier
 
+- `hub stop all` - 2026-12-03, stop within a minute: ask, wait 30s, force the rest onto a wip branch; hub up resumes the busy ones. More: `cheat hub stop`
+- `hub clear robot --now` - 2026-12-02, force clear: no safe-point ask, work saved on a wip branch, fresh start on the next send; hub status shows ctx% bands and cost. More: `cheat hub clear`
 - `md-to-pdf notes.md` - 2026-12-02, emoji print in monochrome Noto Emoji, so Acrobat no longer warns it cannot extract Apple Color Emoji. More: `cheat md-to-pdf`
 - `cmd+t` - 2026-12-02, a shell whose folder was deleted moves to the nearest parent at its next prompt, so iTerm's new tabs and panes stop stalling on an unavailable folder. More: `cheat iterm2`
 - `ha`, `a` - 2026-12-02, pick has an Approve choice: a approves the action as it is now, with an optional line of text. More: `cheat hub action pick`

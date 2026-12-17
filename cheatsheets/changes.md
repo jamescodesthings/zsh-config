@@ -10,6 +10,8 @@
 
 # Latest
 
+- `hub todo serve --open` - 2026-12-17, the to-do page is served on this Mac: ticks, answers, file links and the broom button reach the hub by themselves; Open Plan File.app is gone. More: `cheat hub todo`
+- `hub action lint [id]` - 2026-12-17, says how an action's steps could be written better. More: `cheat hub action lint`
 - `hub update` - 2026-12-17, each repo reports as it finishes, every wait has a limit, a repo whose CLAUDE.md is gitignored ends as synced with no commit, and a second run refuses while one is going. More: `cheat hub update`
 - `cheat skill <name>` - 2026-12-17, every skill's sheet is here, with `cheat skills hub` and `cheat skills documents` as indexes; hub skill, memory, agent, cheatsheet, config, key and doctor leak-check are gone, and hub's pre-push check refuses a push while its GitHub repo is not private or when gitleaks finds a secret. More: `cheat skill`
 - `hub todo build` - 2026-12-17, builds your one to-do page with tick boxes and an x/y marker; `hub todo progress` reads the steps you ticked. More: `cheat hub todo`
@@ -26,8 +28,6 @@
 - `hub install` - 2026-12-06, runs by itself when a commit on hub's main changes an install input; the git hooks call zsh/lib/auto-install. More: `cheat hub install`
 - `installed 12:40` - 2026-12-06, the status line shows when hub's automatic install last ran, or `install failed`. More: `cheat hub install`
 - `hap`, `had`, `hadn 41` - 2026-12-06, the pick splits in two: hap walks the answers you owe, had the steps you do by hand, and hadn closes an action (had used to). More: `cheat aliases claude`
-- `hub stop all` - 2026-12-03, stop within a minute: ask, wait 30s, force the rest onto a wip branch; hub up resumes the busy ones. More: `cheat hub stop`
-- `hub clear robot --now` - 2026-12-02, force clear: no safe-point ask, work saved on a wip branch, fresh start on the next send; hub status shows ctx% bands and cost. More: `cheat hub clear`
 
 # See also
 
