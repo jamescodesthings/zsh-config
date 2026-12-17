@@ -4,6 +4,7 @@
 
 # Earlier
 
+- `hub reports` - 2026-12-01, reports now publish to ~/Downloads/00-main/hub/reports. More: `cheat hub reports`
 - `downloads-extract` - 2026-12-01, output now in ~/.cache/hub/downloads-extract, never ~/Downloads. More: `cheat downloads-extract`
 - `had 41` - 2026-12-01, alias had is hub action done. More: `cheat hub action`
 - `hub night watch` - 2026-11-29, night mode nudges stalled children itself. More: `cheat hub night`

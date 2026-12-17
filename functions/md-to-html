@@ -201,6 +201,11 @@ function _md-to-html-one() {
     _md-to-html-fail "the stylesheet is missing: $stylesheet" "git -C ${(q)repo} checkout -- configs/md/md.css" "restore it"
     return 1
   fi
+  local link_filter="$repo/configs/md/new-tab-links.lua"
+  if is not file "$link_filter"; then
+    _md-to-html-fail "the link filter is missing: $link_filter" "git -C ${(q)repo} checkout -- configs/md/new-tab-links.lua" "restore it"
+    return 1
+  fi
 
   local name="${${input:t}:r}"
   if is empty "$name"; then
@@ -225,6 +230,7 @@ function _md-to-html-one() {
     --resource-path="${input:h}:." \
     --metadata title="$name" \
     --css="$stylesheet" \
+    --lua-filter="$link_filter" \
     --output="$output" 2>&1)"
   local pandoc_status=$?
   # Interrupted (INT or TERM): stay quiet, the caller reports it.

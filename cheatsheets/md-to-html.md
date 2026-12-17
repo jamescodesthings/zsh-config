@@ -17,6 +17,11 @@
 - `md-to-html *.md` - convert several
 - `md-to-html notes.md -o ~/Desktop/notes.html` - write elsewhere
 
+# Notes
+
+- Web links (http and https) open in a new tab; anchors, relative links, mailto and other schemes do not
+- A `target` you write yourself in an html link is kept
+
 # See also
 
 - `cheat md-to-pdf`

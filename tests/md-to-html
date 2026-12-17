@@ -1,0 +1,119 @@
+#!/usr/bin/env zsh
+# Tests that md-to-html opens web links in a new tab. The lua filter is
+# loaded by a plain lua interpreter with hand-made link elements, and
+# md-to-html runs from zsh -f with an empty temp HOME and a PATH of stubs, so
+# no real pandoc runs. Run: tests/md-to-html. Exit 1 on any failure.
+
+REPO_DIR="${0:a:h:h}"
+FILTER="$REPO_DIR/configs/md/new-tab-links.lua"
+# brew's or apt's lua, not asdf's shim, which needs the real HOME
+LUA=""
+for p in /opt/homebrew/bin/lua /usr/local/bin/lua /usr/bin/lua; do
+  [[ -x "$p" ]] && { LUA="$p"; break }
+done
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+TMP="${TMP:A}"
+BIN="$TMP/bin"
+mkdir -p "$BIN" "$TMP/home" "$TMP/work"
+for c in mkdir rm cat head uname; do
+  ln -s "$(command -v $c)" "$BIN/$c"
+done
+printf '#!/bin/sh\necho text/plain\n' > "$BIN/file"
+# pandoc: logs its arguments, one per line, and writes the --output file
+cat > "$BIN/pandoc" <<'S'
+#!/bin/sh
+[ "$1" = --version ] && { echo "pandoc 3.1"; exit 0; }
+for a; do
+  echo "$a" >> "$PANDOC_LOG"
+  case "$a" in --output=*) echo html > "${a#--output=}" ;; esac
+done
+S
+chmod +x "$BIN/file" "$BIN/pandoc"
+export PANDOC_LOG="$TMP/pandoc.log"
+
+failed=0
+function check() {
+  if [[ "$2" == "$3" ]]; then
+    print -r -- "ok: $1"
+  else
+    print -r -- "FAIL: $1"
+    print -r -- "    got:  $2"
+    print -r -- "    want: $3"
+    failed=1
+  fi
+}
+
+# link <href>: what the filter makes of a markdown link, as target|rel
+function link() {
+  "$LUA" - "$FILTER" "$1" <<'L' 2>&1
+dofile(arg[1])
+local el = { target = arg[2], attributes = {} }
+el = Link(el) or el
+print((el.attributes.target or "") .. "|" .. (el.attributes.rel or ""))
+L
+}
+# raw <html> [format]: what the filter makes of html written in the markdown
+function raw() {
+  "$LUA" - "$FILTER" "$1" "${2:-html}" <<'L' 2>&1
+dofile(arg[1])
+local el = { text = arg[2], format = arg[3] }
+assert(RawBlock == RawInline)
+el = RawInline(el) or el
+print(el.text)
+L
+}
+
+if [[ -z "$LUA" ]]; then
+  print -r -- "skip: the filter's own cases need lua from brew or apt"
+else
+  for href in https://example.com http://example.com/a HTTPS://EXAMPLE.COM; do
+    check "link: $href opens a new tab" "$(link "$href")" "_blank|noopener"
+  done
+  for href in '#part' notes.html ../a/b.html /abs.html mailto:a@example.com planfile:x file:///tmp/a httpfoo:x ''; do
+    check "link: ${href:-an empty target} is left alone" "$(link "$href")" "|"
+  done
+  new='target="_blank" rel="noopener"'
+  check "raw: a web link" "$(raw '<a href="https://e.com">x</a>')" "<a $new href=\"https://e.com\">x</a>"
+  check "raw: unquoted, single quotes, two in a block" \
+    "$(raw "<p><a class=b href='http://e.com'>x</a> <a href=https://f.com>y</a></p>")" \
+    "<p><a $new class=b href='http://e.com'>x</a> <a $new href=https://f.com>y</a></p>"
+  check "raw: an existing rel gains noopener" \
+    "$(raw '<a href="https://e.com" rel="nofollow">')" '<a target="_blank" href="https://e.com" rel="noopener nofollow">'
+  for html in '<a href="#x">' '<a href="b.html">' '<a href="mailto:a@e.com">' \
+    '<a href="https://e.com" target="_self">' '<abbr title="https://e.com">' \
+    '<a data-href="https://e.com" href="#x">' '<script>s = "<a href=https://e.com>"</script>'; do
+    check "raw: left alone: $html" "$(raw "$html")" "$html"
+  done
+  check "raw: other formats are left alone" "$(raw '<a href="https://e.com">' latex)" '<a href="https://e.com">'
+fi
+
+# md-to-html hands pandoc the filter
+print "# hi" > "$TMP/work/a.md"
+# run <custom dir>: sets OUT and CODE
+function run() {
+  OUT="$(cd "$TMP/work" && HOME="$TMP/home" TMPDIR="$TMP" zsh -f -c '
+    path=("$2")
+    fpath=("$1/functions" $fpath)
+    export CUSTOM_DIR="$3"
+    autoload -Uz is md-to-html cheat-help cli-init say problem fix problems col cli-icon
+    md-to-html --plain a.md
+  ' _ "$REPO_DIR" "$BIN" "$1" 2>&1)"
+  CODE=$?
+}
+run "$REPO_DIR"
+check "md-to-html: exit 0" "$CODE" 0
+args=("${(@f)$(<"$PANDOC_LOG")}")
+check "md-to-html: passes the filter" "${args[(r)--lua-filter=*]}" "--lua-filter=$FILTER"
+
+# a missing filter is named, and pandoc does not run
+mkdir -p "$TMP/custom/configs/md"
+print "a {}" > "$TMP/custom/configs/md/md.css"
+rm -f "$PANDOC_LOG"
+run "$TMP/custom"
+check "missing filter: exit 1" "$CODE" 1
+[[ "$OUT" == *"new-tab-links.lua"* && ! -e "$PANDOC_LOG" ]]
+check "missing filter: named, nothing converted" "$?" 0
+
+(( failed )) && exit 1
+print -r -- "ok: md-to-html"
