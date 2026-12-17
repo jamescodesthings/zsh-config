@@ -25,6 +25,8 @@
 - An existing combined pdf stops the run before anything converts; a source whose own pdf would be that file is a usage error (exit 2)
 - A failed conversion skips the combine; nothing is joined from a partial set
 - Emoji print in Noto Emoji: weasyprint runs with `FONTCONFIG_FILE` set to `configs/fontconfig/no-color-emoji.conf`, which rejects Apple Color Emoji (Acrobat cannot extract it); a FONTCONFIG_FILE you set wins
+- A relative link becomes a full file link, from the markdown file's folder; move the target, or open the pdf on another machine, and the link is dead
+- A link to a file that does not exist still looks like a link, with no warning here; the pdf reader cannot open it
 - Exit: 0 done, 1 failed, 2 wrong usage
 
 # See also

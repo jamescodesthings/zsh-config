@@ -10,6 +10,7 @@
 
 # Latest
 
+- `md-to-pdf notes.md` - 2026-12-17, relative links in the pdf point at the files beside the markdown; they pointed into a deleted temp folder. More: `cheat md-to-pdf`
 - `md-to-html notes.md` - 2026-12-17, web links on the page open in a new tab; links inside the page, relative links and mailto do not. More: `cheat md-to-html`
 - `md-to-pdf notes.md` - 2026-12-14, links are blue and underlined in the pdf and on the md-to-html page, dark mode included. More: `cheat md-to-pdf`
 - `haf 523` - 2026-12-06, hub action focus (haf) runs only one action and its chain automatically, and hub action hold (hah) holds all automatic work; the status line shows focus #N or hold. More: `cheat hub action focus`
@@ -27,7 +28,6 @@
 - `cmd+t` - 2026-12-02, a shell whose folder was deleted moves to the nearest parent at its next prompt, so iTerm's new tabs and panes stop stalling on an unavailable folder. More: `cheat iterm2`
 - `ha`, `a` - 2026-12-02, pick has an Approve choice: a approves the action as it is now, with an optional line of text. More: `cheat hub action pick`
 - `where are we at` - 2026-12-02, status-recap answers in three parts: just now, the bigger picture, and what waits on you with what each unblocks. More: `cheat skill status-recap`
-- `hub reports` - 2026-12-02, reports now publish to ~/projects/claude/hub/reports. More: `cheat hub reports`
 
 # See also
 

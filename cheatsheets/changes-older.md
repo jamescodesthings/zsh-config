@@ -4,6 +4,7 @@
 
 # Earlier
 
+- `hub reports` - 2026-12-02, reports now publish to ~/projects/claude/hub/reports. More: `cheat hub reports`
 - `hub reports` - 2026-12-01, reports now publish to ~/Downloads/00-main/hub/reports. More: `cheat hub reports`
 - `downloads-extract` - 2026-12-01, output now in ~/.cache/hub/downloads-extract, never ~/Downloads. More: `cheat downloads-extract`
 - `had 41` - 2026-12-01, alias had is hub action done. More: `cheat hub action`

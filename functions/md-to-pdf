@@ -259,10 +259,13 @@ function _md-to-pdf-one() {
     # the shipped file weasyprint runs on the usual config.
     local fontconfig="${FONTCONFIG_FILE:-${CUSTOM_DIR:-$HOME/.custom}/configs/fontconfig/no-color-emoji.conf}"
     [[ -r "$fontconfig" ]] || fontconfig="${FONTCONFIG_FILE:-}"
+    # Relative links become absolute file links. The html sits in a temp
+    # folder that is deleted, so resolve them against the source's folder.
+    local base="${${input:h}:a}/"
     if [[ -n "$fontconfig" ]]; then
-      messages="$(FONTCONFIG_FILE="$fontconfig" weasyprint "$workdir/$name.html" "$pdf" 2>&1)"
+      messages="$(FONTCONFIG_FILE="$fontconfig" weasyprint "$workdir/$name.html" "$pdf" --base-url "$base" 2>&1)"
     else
-      messages="$(weasyprint "$workdir/$name.html" "$pdf" 2>&1)"
+      messages="$(weasyprint "$workdir/$name.html" "$pdf" --base-url "$base" 2>&1)"
     fi
     local weasyprint_status=$?
     if (( interrupted )); then

@@ -25,8 +25,9 @@ printf 'HTML:%s\n' "$in" > "$out"
 S
 # file: everything is text
 printf '#!/bin/sh\necho text/plain\n' > "$BIN/file"
-# weasyprint <html> <pdf>: the pdf holds the html's text; logs FONTCONFIG_FILE
-printf '#!/bin/sh\necho "FONTCONFIG_FILE=$FONTCONFIG_FILE" >> "$WEASY_LOG"\ncat "$1" > "$2"\n' > "$BIN/weasyprint"
+# weasyprint <html> <pdf> <options>: the pdf holds the html's text; logs
+# FONTCONFIG_FILE, and the options to their own log
+printf '#!/bin/sh\necho "FONTCONFIG_FILE=$FONTCONFIG_FILE" >> "$WEASY_LOG"\ncat "$1" > "$2"\nshift 2\necho "$*" >> "$WEASY_ARGS"\n' > "$BIN/weasyprint"
 # qpdf: --empty --pages a b -- out concatenates; anything else copies in to out
 cat > "$BIN/qpdf" <<'S'
 #!/bin/sh
@@ -40,7 +41,7 @@ for a; do last2="$last"; last="$a"; done
 cp "$last2" "$last"
 S
 chmod +x "$BIN"/*
-export QPDF_LOG="$TMP/qpdf.log" QPDF_TMP="$TMP/qpdf.tmp" WEASY_LOG="$TMP/weasy.log"
+export QPDF_LOG="$TMP/qpdf.log" QPDF_TMP="$TMP/qpdf.tmp" WEASY_LOG="$TMP/weasy.log" WEASY_ARGS="$TMP/weasy.args"
 # macOS's built-in join script is the last fallback; point it nowhere
 export MD_TO_PDF_JOIN="$TMP/no-join"
 # the fontconfig cases expect no FONTCONFIG_FILE from outside
@@ -153,6 +154,19 @@ print_css="${css#*@media print \{}"
   && pass "css: Noto Emoji in the print body and code stacks" || fail "css: Noto Emoji in the print body and code stacks"
 [[ "${css%%@media print*}" != *'Noto Emoji'* ]] \
   && pass "css: the screen stacks keep colour emoji" || fail "css: the screen stacks keep colour emoji"
+
+# relative links resolve against the source's folder, not the temp folder the
+# html is built in, for a path, a bare name and a folder with a space
+tree
+mkdir -p "$TMP/proj/my notes"
+print "# n" > "$TMP/proj/my notes/n.md"
+rm -f "$WEASY_ARGS"
+run "$TMP/proj" b/two.md zz.md "my notes/n.md" "$TMP/proj/a/one.md"
+check "relative links: exit 0" "$CODE" 0
+check "relative links: base is the source's folder" "$(<"$WEASY_ARGS")" "--base-url $TMP/proj/b/
+--base-url $TMP/proj/
+--base-url $TMP/proj/my notes/
+--base-url $TMP/proj/a/"
 
 # links: blue and underlined on the screen page, in dark mode and in print
 # contrast <hex> <hex>: the WCAG ratio, as a whole number times 100
