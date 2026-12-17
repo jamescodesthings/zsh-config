@@ -5,6 +5,8 @@ _md-to-html() {
     '--plain[no colour or animation]' \
     '(-q --quiet)'{-q,--quiet}'[print only warnings and errors]' \
     '(-h --help)'{-h,--help}'[show the sheet]' \
+    '(--no-toc)--toc[always add a contents list]' \
+    '(--toc)--no-toc[never add a contents list]' \
     '(-o --output)'{-o,--output}'[write one file elsewhere]:output file:_files -g "*.htm(l)#"' \
     '*:markdown file:_files'
 }

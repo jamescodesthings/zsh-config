@@ -239,7 +239,7 @@ function _md-to-pdf-one() {
   {
     # md-to-html checks the input and pandoc, and labels its errors as ours.
     local MD_CALLER=md-to-pdf
-    md-to-html -o "$workdir/$name.html" -- "$input"
+    md-to-html --no-toc -o "$workdir/$name.html" -- "$input"
     local html_status=$?
     if (( interrupted )); then
       return 130
@@ -276,12 +276,13 @@ function _md-to-pdf-one() {
       return 1
     fi
 
-    # Drop the producer and creator tags and keep the title. exiftool only
+    # Drop the producer and creator tags and keep the title, which weasyprint
+    # takes from the html. exiftool only
     # marks old values as superseded, so qpdf rewrites the file to remove
     # them; its deterministic id makes an unchanged document render
     # byte-identical. qpdf exits 3 when it succeeds with warnings.
     if is available exiftool && is available qpdf; then
-      command exiftool -q -q -overwrite_original -all:all= -PDF:Title="$name" "$pdf" >/dev/null 2>&1 \
+      command exiftool -q -q -overwrite_original -all:all= -tagsfromfile @ -PDF:Title "$pdf" >/dev/null 2>&1 \
         && command qpdf --linearize --deterministic-id "$pdf" "$workdir/clean.pdf" >/dev/null 2>&1
       local scrub=$?
       if (( interrupted )); then

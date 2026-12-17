@@ -4,6 +4,7 @@
 
 # Earlier
 
+- `where are we at` - 2026-12-02, status-recap answers in three parts: just now, the bigger picture, and what waits on you with what each unblocks. More: `cheat skill status-recap`
 - `hub reports` - 2026-12-02, reports now publish to ~/projects/claude/hub/reports. More: `cheat hub reports`
 - `hub reports` - 2026-12-01, reports now publish to ~/Downloads/00-main/hub/reports. More: `cheat hub reports`
 - `downloads-extract` - 2026-12-01, output now in ~/.cache/hub/downloads-extract, never ~/Downloads. More: `cheat downloads-extract`

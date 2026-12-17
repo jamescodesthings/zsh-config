@@ -49,7 +49,7 @@ function md-to-html() {
   set -- "${@:#(--plain|-q|--quiet|-v|--verbose)}"
 
   local caller="${MD_CALLER:-md-to-html}"
-  local output="" files=()
+  local output="" contents=auto files=()
   while (( $# )); do
     case "$1" in
       -o|--output)
@@ -61,6 +61,8 @@ function md-to-html() {
         output="$2"
         shift 2
         ;;
+      --toc) contents=always; shift ;;
+      --no-toc) contents=never; shift ;;
       --)
         shift
         files+=("$@")
@@ -107,7 +109,7 @@ function md-to-html() {
       failed+=("(empty name)")
       continue
     fi
-    _md-to-html-one "$file" "$output"
+    _md-to-html-one "$file" "$output" "$contents"
     result=$?
     # An interrupt stops the whole batch.
     if (( result == 130 || result == 143 )); then
@@ -131,8 +133,9 @@ function md-to-html() {
   return $rc
 }
 
-# Converts one file. The output path is optional; without it the html is
-# written beside the input.
+# _md-to-html-one <file> <output> <auto|always|never>: converts one file. An
+# empty output writes the html beside the input; the last says whether the
+# page gets a contents list.
 function _md-to-html-one() {
   local input="$1"
   local caller="${MD_CALLER:-md-to-html}"
@@ -201,11 +204,14 @@ function _md-to-html-one() {
     _md-to-html-fail "the stylesheet is missing: $stylesheet" "git -C ${(q)repo} checkout -- configs/md/md.css" "restore it"
     return 1
   fi
-  local link_filter="$repo/configs/md/new-tab-links.lua"
-  if is not file "$link_filter"; then
-    _md-to-html-fail "the link filter is missing: $link_filter" "git -C ${(q)repo} checkout -- configs/md/new-tab-links.lua" "restore it"
-    return 1
-  fi
+  local filter filters=()
+  for filter in title-and-contents new-tab-links; do
+    if is not file "$repo/configs/md/$filter.lua"; then
+      _md-to-html-fail "a pandoc filter is missing: $repo/configs/md/$filter.lua" "git -C ${(q)repo} checkout -- configs/md/$filter.lua" "restore it"
+      return 1
+    fi
+    filters+=("--lua-filter=$repo/configs/md/$filter.lua")
+  done
 
   local name="${${input:t}:r}"
   if is empty "$name"; then
@@ -228,9 +234,10 @@ function _md-to-html-one() {
     --standalone \
     "$embed_flag" \
     --resource-path="${input:h}:." \
-    --metadata title="$name" \
+    --metadata file-name="$name" \
+    --metadata contents="${3:-auto}" \
     --css="$stylesheet" \
-    --lua-filter="$link_filter" \
+    "${filters[@]}" \
     --output="$output" 2>&1)"
   local pandoc_status=$?
   # Interrupted (INT or TERM): stay quiet, the caller reports it.

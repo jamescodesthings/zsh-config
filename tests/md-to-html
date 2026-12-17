@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
-# Tests that md-to-html opens web links in a new tab. The lua filter is
-# loaded by a plain lua interpreter with hand-made link elements, and
+# Tests md-to-html's two pandoc filters (web links in a new tab; the title and
+# contents list) and how it calls pandoc. A plain lua interpreter loads the
+# filters, with hand-made elements in place of pandoc's, and
 # md-to-html runs from zsh -f with an empty temp HOME and a PATH of stubs, so
 # no real pandoc runs. Run: tests/md-to-html. Exit 1 on any failure.
 
@@ -65,7 +66,7 @@ L
 }
 
 if [[ -z "$LUA" ]]; then
-  print -r -- "skip: the filter's own cases need lua from brew or apt"
+  print -r -- "skip: the filters' own cases need lua from brew or apt"
 else
   for href in https://example.com http://example.com/a HTTPS://EXAMPLE.COM; do
     check "link: $href opens a new tab" "$(link "$href")" "_blank|noopener"
@@ -86,25 +87,100 @@ else
     check "raw: left alone: $html" "$(raw "$html")" "$html"
   done
   check "raw: other formats are left alone" "$(raw '<a href="https://e.com">' latex)" '<a href="https://e.com">'
+
+  # page <title> <contents> <level:text>...: the tab title, then each block;
+  # a contents list prints as [a [b]] with its nesting
+  function page() {
+    "$LUA" - "$REPO_DIR/configs/md/title-and-contents.lua" "$@" <<'L' 2>&1
+local function str(x)
+  if type(x) ~= "table" then return tostring(x) end
+  if x.text then return x.text end
+  local s = ""
+  for _, v in ipairs(x.content or x) do s = s .. str(v) end
+  return s
+end
+pandoc = {
+  utils = { stringify = str },
+  Str = function(s) return { t = "Str", text = s } end,
+  Link = function(c, target) return { t = "Link", content = c, target = target } end,
+  Plain = function(c) return { t = "Plain", content = c } end,
+  Header = function(l, c) return { t = "Header", level = l, content = c, identifier = "" } end,
+  BulletList = function(items) return { t = "BulletList", content = items } end,
+  RawBlock = function(f, s) return { t = "RawBlock", format = f, text = s } end,
+  Pandoc = function(b, m) return { blocks = b, meta = m } end,
+}
+dofile(arg[1])
+local blocks = {}
+for i = 4, #arg do
+  local level, words = arg[i]:match("^(%d):(.*)$")
+  if level == "0" then
+    blocks[#blocks + 1] = { t = "Para", content = { pandoc.Str(words) } }
+  else
+    local h = pandoc.Header(tonumber(level), { pandoc.Str(words) })
+    h.identifier = words:lower():gsub(" ", "-")
+    blocks[#blocks + 1] = h
+  end
+end
+local meta = { contents = arg[3], ["file-name"] = "file" }
+if arg[2] ~= "" then meta.title = { pandoc.Str(arg[2]) } end
+local doc = Pandoc({ blocks = blocks, meta = meta })
+local out = { doc.meta.pagetitle }
+local function list(l)
+  local s = {}
+  for _, item in ipairs(l.content) do
+    s[#s + 1] = item[1].content[1].target .. (item[2] and " " .. list(item[2]) or "")
+  end
+  return "[" .. table.concat(s, " ") .. "]"
+end
+for _, b in ipairs(doc.blocks) do
+  if b.t == "Header" then out[#out + 1] = "h" .. b.level .. ":" .. str(b)
+  elseif b.t == "BulletList" then out[#out + 1] = list(b)
+  elseif b.t == "Para" then out[#out + 1] = "p:" .. str(b) end
+end
+print(table.concat(out, "|"))
+L
+  }
+  check "title: frontmatter title is the tab and the top heading" "$(page "To do" auto "0:hi" "2:A")" "To do|h1:To do|p:hi|h2:A"
+  check "title: none means the file name in the tab and no added heading" "$(page "" auto "1:A" "0:hi")" "file|h1:A|p:hi"
+  check "title: not repeated when the first heading says it" "$(page "To do" auto "1:to  do" "0:hi")" "To do|h1:to  do|p:hi"
+  check "title: shown above a different first heading" "$(page "To do" auto "1:Week" )" "To do|h1:To do|h1:Week"
+  check "title: an empty document" "$(page "" auto)" "file"
+  check "contents: none at three sections" "$(page T auto 2:a 2:b 2:c)" "T|h1:T|h2:a|h2:b|h2:c"
+  check "contents: added at four, under the title, nested" "$(page T auto 2:a 3:b 3:c 2:d)" "T|h1:T|[#a [#b #c] #d]|h2:a|h3:b|h3:c|h2:d"
+  check "contents: level 4 does not count" "$(page T auto 2:a 4:b 4:c 2:d)" "T|h1:T|h2:a|h4:b|h4:c|h2:d"
+  check "contents: uneven levels keep every heading" "$(page "" auto 3:a 2:b 1:c 3:d)" "file|[#a #b #c [#d]]|h3:a|h2:b|h1:c|h3:d"
+  check "contents: a page with its own list gets no second one" "$(page T auto 2:Contents 2:a 2:b 2:c)" "T|h1:T|h2:Contents|h2:a|h2:b|h2:c"
+  check "contents: --toc adds it to a short page" "$(page T always 2:a)" "T|h1:T|[#a]|h2:a"
+  check "contents: --toc with no sections adds nothing" "$(page T always 0:x)" "T|h1:T|p:x"
+  check "contents: --no-toc" "$(page T never 2:a 2:b 2:c 2:d)" "T|h1:T|h2:a|h2:b|h2:c|h2:d"
 fi
 
-# md-to-html hands pandoc the filter
+# md-to-html hands pandoc the filters, the file name and the contents choice
 print "# hi" > "$TMP/work/a.md"
-# run <custom dir>: sets OUT and CODE
+# run <custom dir> [flags...]: sets OUT and CODE
 function run() {
   OUT="$(cd "$TMP/work" && HOME="$TMP/home" TMPDIR="$TMP" zsh -f -c '
     path=("$2")
     fpath=("$1/functions" $fpath)
     export CUSTOM_DIR="$3"
     autoload -Uz is md-to-html cheat-help cli-init say problem fix problems col cli-icon
-    md-to-html --plain a.md
-  ' _ "$REPO_DIR" "$BIN" "$1" 2>&1)"
+    shift 3
+    md-to-html --plain "$@" a.md
+  ' _ "$REPO_DIR" "$BIN" "$@" 2>&1)"
   CODE=$?
 }
 run "$REPO_DIR"
 check "md-to-html: exit 0" "$CODE" 0
 args=("${(@f)$(<"$PANDOC_LOG")}")
-check "md-to-html: passes the filter" "${args[(r)--lua-filter=*]}" "--lua-filter=$FILTER"
+filters=(${(M)args:#--lua-filter=*}) named=(${(M)args:#(file-name|contents|title)=*})
+check "md-to-html: passes both filters" "$filters" "--lua-filter=$REPO_DIR/configs/md/title-and-contents.lua --lua-filter=$FILTER"
+check "md-to-html: passes the file name and auto" "$named" "file-name=a contents=auto"
+for flag want in --toc always --no-toc never; do
+  rm -f "$PANDOC_LOG"
+  run "$REPO_DIR" $flag
+  args=("${(@f)$(<"$PANDOC_LOG")}")
+  check "md-to-html: $flag" "$CODE ${args[(r)contents=*]}" "0 contents=$want"
+done
 
 # a missing filter is named, and pandoc does not run
 mkdir -p "$TMP/custom/configs/md"
@@ -112,7 +188,7 @@ print "a {}" > "$TMP/custom/configs/md/md.css"
 rm -f "$PANDOC_LOG"
 run "$TMP/custom"
 check "missing filter: exit 1" "$CODE" 1
-[[ "$OUT" == *"new-tab-links.lua"* && ! -e "$PANDOC_LOG" ]]
+[[ "$OUT" == *"title-and-contents.lua"* && ! -e "$PANDOC_LOG" ]]
 check "missing filter: named, nothing converted" "$?" 0
 
 (( failed )) && exit 1

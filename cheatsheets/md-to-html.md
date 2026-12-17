@@ -6,6 +6,8 @@
 # Options
 
 - `-o`, `--output <file>` - write one file elsewhere (ends in .html or .htm, not the input)
+- `--toc` - add a contents list, however short the page
+- `--no-toc` - never add one
 - `--help` - show usage
 - `--plain` - no colour or animation
 - `-q`, `--quiet` - print only warnings and errors
@@ -19,6 +21,9 @@
 
 # Notes
 
+- A frontmatter `title:` is the tab title and the top heading; without one the tab shows the file name
+- A title the first heading already says is shown once
+- A page with 4 or more sections (headings down to `###`) gets a contents list, unless it has its own Contents heading
 - Web links (http and https) open in a new tab; anchors, relative links, mailto and other schemes do not
 - A `target` you write yourself in an html link is kept
 

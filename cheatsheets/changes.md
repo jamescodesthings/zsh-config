@@ -10,6 +10,7 @@
 
 # Latest
 
+- `md-to-html --toc notes.md` - 2026-12-17, the frontmatter title is the tab title and top heading, in pdfs too, and pages with 4 or more sections get a contents list; --toc forces it, --no-toc drops it. More: `cheat md-to-html`
 - `md-to-pdf notes.md` - 2026-12-17, relative links in the pdf point at the files beside the markdown; they pointed into a deleted temp folder. More: `cheat md-to-pdf`
 - `md-to-html notes.md` - 2026-12-17, web links on the page open in a new tab; links inside the page, relative links and mailto do not. More: `cheat md-to-html`
 - `md-to-pdf notes.md` - 2026-12-14, links are blue and underlined in the pdf and on the md-to-html page, dark mode included. More: `cheat md-to-pdf`
@@ -27,7 +28,6 @@
 - `md-to-pdf notes.md` - 2026-12-02, emoji print in monochrome Noto Emoji, so Acrobat no longer warns it cannot extract Apple Color Emoji. More: `cheat md-to-pdf`
 - `cmd+t` - 2026-12-02, a shell whose folder was deleted moves to the nearest parent at its next prompt, so iTerm's new tabs and panes stop stalling on an unavailable folder. More: `cheat iterm2`
 - `ha`, `a` - 2026-12-02, pick has an Approve choice: a approves the action as it is now, with an optional line of text. More: `cheat hub action pick`
-- `where are we at` - 2026-12-02, status-recap answers in three parts: just now, the bigger picture, and what waits on you with what each unblocks. More: `cheat skill status-recap`
 
 # See also
 

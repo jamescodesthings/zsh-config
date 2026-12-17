@@ -22,6 +22,7 @@ cat > "$BIN/pandoc" <<'S'
 in="$1"; out=""
 for a; do case "$a" in --output=*) out="${a#--output=}" ;; esac; done
 printf 'HTML:%s\n' "$in" > "$out"
+for a; do case "$a" in contents=*) echo "$a" >> "$PANDOC_LOG" ;; esac; done
 S
 # file: everything is text
 printf '#!/bin/sh\necho text/plain\n' > "$BIN/file"
@@ -41,7 +42,7 @@ for a; do last2="$last"; last="$a"; done
 cp "$last2" "$last"
 S
 chmod +x "$BIN"/*
-export QPDF_LOG="$TMP/qpdf.log" QPDF_TMP="$TMP/qpdf.tmp" WEASY_LOG="$TMP/weasy.log" WEASY_ARGS="$TMP/weasy.args"
+export PANDOC_LOG="$TMP/pandoc.log" QPDF_LOG="$TMP/qpdf.log" QPDF_TMP="$TMP/qpdf.tmp" WEASY_LOG="$TMP/weasy.log" WEASY_ARGS="$TMP/weasy.args"
 # macOS's built-in join script is the last fallback; point it nowhere
 export MD_TO_PDF_JOIN="$TMP/no-join"
 # the fontconfig cases expect no FONTCONFIG_FILE from outside
@@ -160,13 +161,16 @@ print_css="${css#*@media print \{}"
 tree
 mkdir -p "$TMP/proj/my notes"
 print "# n" > "$TMP/proj/my notes/n.md"
-rm -f "$WEASY_ARGS"
+rm -f "$WEASY_ARGS" "$PANDOC_LOG"
 run "$TMP/proj" b/two.md zz.md "my notes/n.md" "$TMP/proj/a/one.md"
 check "relative links: exit 0" "$CODE" 0
 check "relative links: base is the source's folder" "$(<"$WEASY_ARGS")" "--base-url $TMP/proj/b/
 --base-url $TMP/proj/
 --base-url $TMP/proj/my notes/
 --base-url $TMP/proj/a/"
+
+typeset -aU seen=("${(@f)$(<"$PANDOC_LOG")}")
+check "contents list: never in a pdf" "$seen" "contents=never"
 
 # links: blue and underlined on the screen page, in dark mode and in print
 # contrast <hex> <hex>: the WCAG ratio, as a whole number times 100

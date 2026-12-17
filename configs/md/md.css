@@ -39,9 +39,9 @@ li > ul, li > ol { margin-block: 0.5em; }
 ul, ol { padding-left: 1.5rem; }
 p { margin-block: 1em; }
 
-/* pandoc's standalone template prints the title (here, the filename) as a
-   heading above the document. The title still labels the browser tab and
-   the PDF properties; only the visible block is hidden. */
+/* title-and-contents.lua puts the frontmatter title in the document as an
+   ordinary h1, so what is left of pandoc's title block (author, date) is
+   hidden. */
 header#title-block-header { display: none; }
 
 h1 {
@@ -65,6 +65,17 @@ h3 {
   line-height: 1.35;
   margin-block: 2rem 0.7rem;
 }
+
+/* The contents list title-and-contents.lua adds to a longer page. */
+nav.contents {
+  margin-block: 0 2rem;
+  padding: 1rem 1.5rem;
+  background: var(--tint);
+  border-radius: 8px;
+}
+nav.contents p { margin-block: 0 0.5em; font-weight: 600; }
+nav.contents li { margin-block: 0.25em; }
+nav.contents ul { margin-block: 0; }
 
 strong { font-weight: 600; }
 
