@@ -10,6 +10,7 @@
 
 # Latest
 
+- `hub update` - 2026-12-17, each repo reports as it finishes, every wait has a limit, a repo whose CLAUDE.md is gitignored ends as synced with no commit, and a second run refuses while one is going. More: `cheat hub update`
 - `cheat skill <name>` - 2026-12-17, every skill's sheet is here, with `cheat skills hub` and `cheat skills documents` as indexes; hub skill, memory, agent, cheatsheet, config, key and doctor leak-check are gone, and hub's pre-push check refuses a push while its GitHub repo is not private or when gitleaks finds a secret. More: `cheat skill`
 - `hub todo build` - 2026-12-17, builds your one to-do page with tick boxes and an x/y marker; `hub todo progress` reads the steps you ticked. More: `cheat hub todo`
 - `md-to-html --toc notes.md` - 2026-12-17, the frontmatter title is the tab title and top heading, in pdfs too, and pages with 4 or more sections get a contents list; --toc forces it, --no-toc drops it. More: `cheat md-to-html`
@@ -27,7 +28,6 @@
 - `hap`, `had`, `hadn 41` - 2026-12-06, the pick splits in two: hap walks the answers you owe, had the steps you do by hand, and hadn closes an action (had used to). More: `cheat aliases claude`
 - `hub stop all` - 2026-12-03, stop within a minute: ask, wait 30s, force the rest onto a wip branch; hub up resumes the busy ones. More: `cheat hub stop`
 - `hub clear robot --now` - 2026-12-02, force clear: no safe-point ask, work saved on a wip branch, fresh start on the next send; hub status shows ctx% bands and cost. More: `cheat hub clear`
-- `md-to-pdf notes.md` - 2026-12-02, emoji print in monochrome Noto Emoji, so Acrobat no longer warns it cannot extract Apple Color Emoji. More: `cheat md-to-pdf`
 
 # See also
 
