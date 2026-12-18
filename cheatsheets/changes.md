@@ -10,6 +10,7 @@
 
 # Latest
 
+- `hub todo build` - 2026-12-18, each to-do item carries a Steps block that opens and closes; build warns on a step with no Steps block, a cross reference or a box inside one, and the commands-in-a-row warning no longer fires on a list of names in backticks. More: `cheat hub todo`
 - `md-to-pdf --template default notes.md` - 2026-12-18, from the work fork: long shell lines wrap with ` \` so a copied command runs, task-list items print as ☐ and ☑, pandoc templates with `--template`, `--assets` and `--html`, and a copy link under each shell block that works from Preview through copy-server on 127.0.0.1 (`installers/copy-server`; `installers/alfred` keeps the Acrobat route). More: `cheat md-to-pdf`
 - `hub todo serve --open` - 2026-12-17, the to-do page is served on this Mac: ticks, answers, file links and the broom button reach the hub by themselves; Open Plan File.app is gone. More: `cheat hub todo`
 - `hub action lint [id]` - 2026-12-17, says how an action's steps could be written better. More: `cheat hub action lint`
@@ -27,7 +28,6 @@
 - `hub sudo` - 2026-12-06, works outside kitty (iTerm), sending James's words as a hub message; hub clear here --now and --due no longer need kitty. More: `cheat hub sudo`
 - `hub action approve 41` - 2026-12-06, hub sudo, approve and the actions skill take a hub message that quotes James as James: an approval is a record, not a gate, so a yes needs no hub sudo or kitty. More: `cheat hub action approve`
 - `hub install` - 2026-12-06, runs by itself when a commit on hub's main changes an install input; the git hooks call zsh/lib/auto-install. More: `cheat hub install`
-- `installed 12:40` - 2026-12-06, the status line shows when hub's automatic install last ran, or `install failed`. More: `cheat hub install`
 
 # See also
 
