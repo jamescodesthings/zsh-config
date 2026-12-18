@@ -4,6 +4,8 @@
 
 # Earlier
 
+- `hub action approve 41` - 2026-12-06, hub sudo, approve and the actions skill take a hub message that quotes James as James: an approval is a record, not a gate, so a yes needs no hub sudo or kitty. More: `cheat hub action approve`
+- `hub install` - 2026-12-06, runs by itself when a commit on hub's main changes an install input; the git hooks call zsh/lib/auto-install. More: `cheat hub install`
 - `installed 12:40` - 2026-12-06, the status line shows when hub's automatic install last ran, or `install failed`. More: `cheat hub install`
 - `hap`, `had`, `hadn 41` - 2026-12-06, the pick splits in two: hap walks the answers you owe, had the steps you do by hand, and hadn closes an action (had used to). More: `cheat aliases claude`
 - `hub stop all` - 2026-12-03, stop within a minute: ask, wait 30s, force the rest onto a wip branch; hub up resumes the busy ones. More: `cheat hub stop`
