@@ -10,6 +10,10 @@
 
 # Latest
 
+- `hub action done 12` - 2026-12-18, any hub action change now rebuilds the to-do page by itself. More: `cheat hub todo`
+- `hub todo serve --open` - 2026-12-18, the page opens with Waiting on you and has a dark project menu with an All view. More: `cheat hub todo`
+- `hub stats` - 2026-12-18, context is shown against the auto-compact window. More: `cheat hub stats`
+- `/conventions` - 2026-12-18, the house-conventions skill's new name. More: `cheat skill conventions`
 - `hub todo fork --fetch` - 2026-12-18, lists the work fork's to-do commits not ported yet. More: `cheat hub todo`
 - `hub todo progress --json` - 2026-12-18, the to-do page has paste boxes and Steps blocks; pastes come back under pastes. More: `cheat hub todo`
 - `hub todo build` - 2026-12-18, each to-do item carries a Steps block that opens and closes; build warns on a step with no Steps block, a cross reference or a box inside one, and the commands-in-a-row warning no longer fires on a list of names in backticks. More: `cheat hub todo`
@@ -24,10 +28,6 @@
 - `md-to-html notes.md` - 2026-12-17, web links on the page open in a new tab; links inside the page, relative links and mailto do not. More: `cheat md-to-html`
 - `md-to-pdf notes.md` - 2026-12-14, links are blue and underlined in the pdf and on the md-to-html page, dark mode included. More: `cheat md-to-pdf`
 - `haf 523` - 2026-12-06, hub action focus (haf) runs only one action and its chain automatically, and hub action hold (hah) holds all automatic work; the status line shows focus #N or hold. More: `cheat hub action focus`
-- `hub ack <token>` - 2026-12-06, no longer fails after hub stopped waiting: a late ack is recorded and exits 0. More: `cheat hub internal`
-- `hub clear` - 2026-12-06, with no target clears the sessions that need it, and the status line shows one `needs a clear` line. More: `cheat hub clear`
-- `hub clear robot` - 2026-12-06, no longer refuses a busy session: it waits at most --grace (default 30s), then forces, and starts busy sessions fresh. More: `cheat hub clear`
-- `hub sudo` - 2026-12-06, works outside kitty (iTerm), sending James's words as a hub message; hub clear here --now and --due no longer need kitty. More: `cheat hub sudo`
 
 # See also
 

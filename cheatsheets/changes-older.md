@@ -4,6 +4,10 @@
 
 # Earlier
 
+- `hub ack <token>` - 2026-12-06, no longer fails after hub stopped waiting: a late ack is recorded and exits 0. More: `cheat hub internal`
+- `hub clear` - 2026-12-06, with no target clears the sessions that need it, and the status line shows one `needs a clear` line. More: `cheat hub clear`
+- `hub clear robot` - 2026-12-06, no longer refuses a busy session: it waits at most --grace (default 30s), then forces, and starts busy sessions fresh. More: `cheat hub clear`
+- `hub sudo` - 2026-12-06, works outside kitty (iTerm), sending James's words as a hub message; hub clear here --now and --due no longer need kitty. More: `cheat hub sudo`
 - `hub action approve 41` - 2026-12-06, hub sudo, approve and the actions skill take a hub message that quotes James as James: an approval is a record, not a gate, so a yes needs no hub sudo or kitty. More: `cheat hub action approve`
 - `hub install` - 2026-12-06, runs by itself when a commit on hub's main changes an install input; the git hooks call zsh/lib/auto-install. More: `cheat hub install`
 - `installed 12:40` - 2026-12-06, the status line shows when hub's automatic install last ran, or `install failed`. More: `cheat hub install`
