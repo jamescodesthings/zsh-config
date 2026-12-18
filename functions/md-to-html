@@ -49,9 +49,16 @@ function md-to-html() {
   set -- "${@:#(--plain|-q|--quiet|-v|--verbose)}"
 
   local caller="${MD_CALLER:-md-to-html}"
-  local output="" contents=auto files=()
+  # MD_TPL and MD_ASSETS reach _md-to-html-one by dynamic scope
+  # MD_NO_COPY drops copylink.lua; MD_TO_PDF_NO_COPY=1 does the same
+  local output="" contents=auto files=() MD_TPL="" MD_ASSETS="" MD_NO_COPY=0
+  [[ "$MD_TO_PDF_NO_COPY" == 1 ]] && MD_NO_COPY=1
   while (( $# )); do
     case "$1" in
+      --no-copy)
+        MD_NO_COPY=1
+        shift
+        ;;
       -o|--output)
         if (( $# < 2 )) || is empty "$2"; then
           _md-to-html-fail "-o needs an output path" "$caller file.md -o out.html" "name the output"
@@ -59,6 +66,15 @@ function md-to-html() {
           return 2
         fi
         output="$2"
+        shift 2
+        ;;
+      --template|--assets)
+        if (( $# < 2 )) || is empty "$2"; then
+          _md-to-html-fail "$1 needs a value" "$caller $1 <path> file.md" "give a path"
+          is empty "$MD_CALLER" && problems
+          return 2
+        fi
+        if [[ "$1" == --template ]]; then MD_TPL="$2"; else MD_ASSETS="$2"; fi
         shift 2
         ;;
       --toc) contents=always; shift ;;
@@ -204,7 +220,38 @@ function _md-to-html-one() {
     _md-to-html-fail "the stylesheet is missing: $stylesheet" "git -C ${(q)repo} checkout -- configs/md/md.css" "restore it"
     return 1
   fi
-  local filter filters=()
+  # Rewraps long shell lines with " \" so a command copied from a PDF still runs.
+  local codewrap="$repo/configs/md/codewrap.lua"
+  if is not file "$codewrap"; then
+    _md-to-html-fail "the code wrap filter is missing: $codewrap" "git -C ${(q)repo} checkout -- configs/md/codewrap.lua" "restore it"
+    return 1
+  fi
+
+  # Prints a task-list item as a ballot box glyph instead of an <input>.
+  local checkbox="$repo/configs/md/checkbox.lua"
+  if is not file "$checkbox"; then
+    _md-to-html-fail "the checkbox filter is missing: $checkbox" "git -C ${(q)repo} checkout -- configs/md/checkbox.lua" "restore it"
+    return 1
+  fi
+
+  # A pandoc template (any extension) replaces the stock page; its style.css
+  # beside it, or in --assets, replaces md.css, and the assets folder joins the
+  # resource path so the template's relative links embed.
+  local -a page_args=(--css="$stylesheet") resource=("${input:h}" .)
+  # Adds a "copy" link under each zsh, sh and bash block, answered by
+  # copy-server on 127.0.0.1 (MD_COPY_URL swaps the address). It runs before
+  # codewrap.lua, so the link carries the text as written.
+  local copylink="$repo/configs/md/copylink.lua"
+  local -a filters=()
+  if (( ! MD_NO_COPY )); then
+    if is not file "$copylink"; then
+      _md-to-html-fail "the copy link filter is missing: $copylink" "git -C ${(q)repo} checkout -- configs/md/copylink.lua" "restore it"
+      return 1
+    fi
+    filters+=(--lua-filter="$copylink")
+  fi
+  filters+=(--lua-filter="$codewrap" --lua-filter="$checkbox")
+  local filter
   for filter in title-and-contents new-tab-links; do
     if is not file "$repo/configs/md/$filter.lua"; then
       _md-to-html-fail "a pandoc filter is missing: $repo/configs/md/$filter.lua" "git -C ${(q)repo} checkout -- configs/md/$filter.lua" "restore it"
@@ -212,6 +259,26 @@ function _md-to-html-one() {
     fi
     filters+=("--lua-filter=$repo/configs/md/$filter.lua")
   done
+  if is not empty "$MD_TPL"; then
+    local assets="${MD_ASSETS:-${MD_TPL:h}}"
+    local trailing="$repo/configs/md/trailing-box.lua"
+    if is not file "$MD_TPL"; then
+      _md-to-html-fail "template not found: $MD_TPL" "ls ${(q)${MD_TPL:h}}" "check the path"
+      return 1
+    fi
+    if is not dir "$assets"; then
+      _md-to-html-fail "assets folder not found: $assets" "ls -d ${(q)${assets:h}}" "check the path"
+      return 1
+    fi
+    if is not file "$trailing"; then
+      _md-to-html-fail "the trailing box filter is missing: $trailing" "git -C ${(q)repo} checkout -- configs/md/trailing-box.lua" "restore it"
+      return 1
+    fi
+    page_args=(--template="$MD_TPL")
+    is file "$assets/style.css" && page_args+=(--css="$assets/style.css")
+    resource=("${input:h}" "$assets" .)
+    filters+=(--lua-filter="$trailing")
+  fi
 
   local name="${${input:t}:r}"
   if is empty "$name"; then
@@ -233,10 +300,10 @@ function _md-to-html-one() {
     --to=html5 \
     --standalone \
     "$embed_flag" \
-    --resource-path="${input:h}:." \
+    --resource-path="${(j.:.)resource}" \
     --metadata file-name="$name" \
     --metadata contents="${3:-auto}" \
-    --css="$stylesheet" \
+    "${page_args[@]}" \
     "${filters[@]}" \
     --output="$output" 2>&1)"
   local pandoc_status=$?

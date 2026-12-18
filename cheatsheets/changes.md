@@ -10,6 +10,7 @@
 
 # Latest
 
+- `md-to-pdf --template default notes.md` - 2026-12-18, from the work fork: long shell lines wrap with ` \` so a copied command runs, task-list items print as ☐ and ☑, pandoc templates with `--template`, `--assets` and `--html`, and a copy link under each shell block that works from Preview through copy-server on 127.0.0.1 (`installers/copy-server`; `installers/alfred` keeps the Acrobat route). More: `cheat md-to-pdf`
 - `hub todo serve --open` - 2026-12-17, the to-do page is served on this Mac: ticks, answers, file links and the broom button reach the hub by themselves; Open Plan File.app is gone. More: `cheat hub todo`
 - `hub action lint [id]` - 2026-12-17, says how an action's steps could be written better. More: `cheat hub action lint`
 - `hub update` - 2026-12-17, each repo reports as it finishes, every wait has a limit, a repo whose CLAUDE.md is gitignored ends as synced with no commit, and a second run refuses while one is going. More: `cheat hub update`
@@ -27,7 +28,6 @@
 - `hub action approve 41` - 2026-12-06, hub sudo, approve and the actions skill take a hub message that quotes James as James: an approval is a record, not a gate, so a yes needs no hub sudo or kitty. More: `cheat hub action approve`
 - `hub install` - 2026-12-06, runs by itself when a commit on hub's main changes an install input; the git hooks call zsh/lib/auto-install. More: `cheat hub install`
 - `installed 12:40` - 2026-12-06, the status line shows when hub's automatic install last ran, or `install failed`. More: `cheat hub install`
-- `hap`, `had`, `hadn 41` - 2026-12-06, the pick splits in two: hap walks the answers you owe, had the steps you do by hand, and hadn closes an action (had used to). More: `cheat aliases claude`
 
 # See also
 

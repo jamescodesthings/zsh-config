@@ -1,0 +1,36 @@
+#!/usr/bin/env zsh
+# Alfred workflows: links configs/alfred/copy-from-pdf ("Copy from PDF", the
+# copy links md-to-pdf prints, for Acrobat) into Alfred's workflows folder. Alfred's preferences
+# folder is ALFRED_PREFS, else the "current" folder in Alfred's prefs.json
+# (where a sync folder is set), else the default under Application Support.
+# Skips, creating nothing, when that folder does not exist (Alfred absent).
+
+source "${0:a:h}/_stub"
+
+{
+  local support="$HOME/Library/Application Support/Alfred"
+  local prefs="$ALFRED_PREFS"
+  if [[ -z "$prefs" && -r "$support/prefs.json" ]] && is available plutil; then
+    prefs="$(plutil -extract current raw -o - "$support/prefs.json" 2>/dev/null)"
+  fi
+  [[ -n "$prefs" ]] || prefs="$support/Alfred.alfredpreferences"
+  if [[ ! -d "$prefs" ]]; then
+    say info "skipping: Alfred has no preferences folder at $prefs"
+    exit 0
+  fi
+  check-or-load install-link
+  local wf src to
+  for wf in copy-from-pdf; do
+    src="$REPO_DIR/configs/alfred/$wf" to="$prefs/workflows/$wf"
+    if [[ -L "$to" && "$(command readlink "$to")" == "$src" ]]; then
+      say ok "Alfred workflow $wf already linked"
+      continue
+    fi
+    install-link "$src" "$to" || {
+      problem "could not link the Alfred workflow $wf"
+      fix "ls -ld ${(q)prefs}/workflows" "check the folder"
+    }
+  done
+  problems || exit 1
+  exit 0
+}

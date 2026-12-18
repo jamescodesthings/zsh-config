@@ -5,6 +5,9 @@ _md-to-pdf() {
     '*'{-r,--recursive}'[convert every .md under a folder]:folder:_files -/' \
     '--combine[also join the pdfs into <this folder>.pdf here]' \
     '(-f --force)'{-f,--force}'[replace an existing combined pdf]' \
+    '--template[render through a pandoc template: a file, or a name under configs/md/templates]:template:{_alternative "file:template file:_files" "name:bundled template:(default)"}' \
+    '--assets[folder of css and fonts the template uses (default: its own folder)]:folder:_files -/' \
+    '--html[keep the intermediate html beside each pdf]' \
     '--plain[no colour or animation]' \
     '(-q --quiet)'{-q,--quiet}'[print only warnings and errors]' \
     '(-h --help)'{-h,--help}'[show the sheet]' \

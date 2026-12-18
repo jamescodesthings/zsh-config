@@ -8,6 +8,8 @@ _md-to-html() {
     '(--no-toc)--toc[always add a contents list]' \
     '(--toc)--no-toc[never add a contents list]' \
     '(-o --output)'{-o,--output}'[write one file elsewhere]:output file:_files -g "*.htm(l)#"' \
+    '--template[pandoc template file]:template:_files' \
+    '--assets[folder of css and fonts for the template]:folder:_files -/' \
     '*:markdown file:_files'
 }
 

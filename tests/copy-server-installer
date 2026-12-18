@@ -1,0 +1,42 @@
+#!/usr/bin/env zsh
+# Tests installers/copy-server from a plain zsh with an empty temp HOME and a
+# PATH of stubs: uname says Darwin or Linux, launchctl and id log their
+# arguments, python3 is a temp file. On macOS it writes the plist for
+# com.zsh-config.copy-server (127.0.0.1 server, python3 -I, KeepAlive) and
+# reloads it; it skips without python3 (the Debian skip is not faked here: _stub refuses a Linux that is not Debian), and reports a failed
+# bootstrap with a fix line. Never runs the real launchctl. Run: tests/copy-server-installer.
+
+REPO_DIR="${0:a:h:h}"
+TMP="$(mktemp -d)"; TMP="${TMP:A}"
+trap 'rm -rf "$TMP"' EXIT
+failed=0
+BIN="$TMP/bin"
+mkdir -p "$BIN" "$TMP/home" "$TMP/work"
+for c in mkdir mv rm cat dirname basename date cp; do ln -s "$(command -v $c)" "$BIN/$c"; done
+printf '#!/bin/sh\necho "${FAKE_OS:-Darwin}"\n' > "$BIN/uname"
+printf '#!/bin/sh\necho 501\n' > "$BIN/id"
+printf '#!/bin/sh\necho "$*" >> "$LC_LOG"\n[ "$1" = bootstrap ] && exit "${LC_FAIL:-0}"\nexit 0\n' > "$BIN/launchctl"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/python3"
+chmod +x "$BIN"/* "$TMP/python3"
+check() { if eval "$2"; then print "ok: $1"; else print "FAIL: $1"; print -r -- "    code $CODE: $OUT"; failed=1; fi }
+run() {
+  : > "$TMP/lc.log"
+  OUT="$(cd "$TMP/work" && env -i HOME="$TMP/home" PATH="$BIN" CUSTOM_DIR="$REPO_DIR" CLI_PLAIN=1 LC_LOG="$TMP/lc.log" \
+    COPY_SERVER_PYTHON="${PY:-$TMP/python3}" COPY_SERVER_LOG_DIR="$TMP/logs" LAUNCH_AGENTS_DIR="$TMP/agents" ${=RUN_ENV} \
+    "${commands[zsh]:-/bin/zsh}" "$REPO_DIR/installers/copy-server" 2>&1 < /dev/null)"
+  CODE=$?
+  LC="$(<$TMP/lc.log)"
+}
+P="$TMP/agents/com.zsh-config.copy-server.plist"
+
+RUN_ENV=""; PY="$TMP/none"; run; PY=""
+check "no python3: skips, exit 0" '(( CODE == 0 )) && [[ -z $LC && ! -e $P ]]'
+run
+check "macos: exit 0" '(( CODE == 0 ))'
+check "plist runs copy-server.py with python3 -I" '[[ "$(<$P)" == *"<string>$TMP/python3</string><string>-I</string><string>$REPO_DIR/configs/copy-server/copy-server.py</string>"* ]]'
+check "plist keeps it alive and starts it at login" '[[ "$(<$P)" == *"<key>KeepAlive</key><true/>"* && "$(<$P)" == *"<key>RunAtLoad</key><true/>"* ]]'
+check "reloads: bootout then bootstrap in gui/501" '[[ $LC == "bootout gui/501/com.zsh-config.copy-server"$'"'"'\n'"'"'"bootstrap gui/501 $P" ]]'
+check "no temp plist left" '[[ -z $(print -l $TMP/agents/*.tmp.*(N)) ]]'
+RUN_ENV="LC_FAIL=5"; run
+check "failed bootstrap: exit 1 with a launchctl fix line" '(( CODE == 1 )) && [[ $OUT == *"launchctl bootstrap gui/501"* ]]'
+exit $failed

@@ -1,0 +1,93 @@
+#!/usr/bin/env zsh
+# Tests that md-to-pdf keeps long shell commands copy-safe: it prints the
+# fixture tests/md-to-pdf.d/codewrap.md through the real pandoc and
+# weasyprint (with configs/md/codewrap.lua and md.css), extracts the PDF text
+# with pypdf, and checks every command, joined on " \" and a newline, equals
+# the original. No command from the fixture is run. Runs under zsh -f with an
+# empty temp HOME, a temp working folder and a PATH of stubs plus pandoc and
+# weasyprint. pypdf comes from CODEWRAP_PY (a python with pypdf), else a temp
+# venv. Skips when pandoc, weasyprint or pypdf is missing.
+# Run: tests/md-to-pdf-codewrap. Exit 1 on any failure.
+
+REPO_DIR="${0:a:h:h}"
+FIXTURE="$REPO_DIR/tests/md-to-pdf.d/codewrap.md"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+TMP="${TMP:A}"
+BIN="$TMP/bin"
+mkdir -p "$BIN" "$TMP/home" "$TMP/work" "$TMP/cache"
+
+function skip() { print -r -- "skip: md-to-pdf-codewrap: $1"; exit 0 }
+
+local pandoc_bin="$(command -v pandoc)" weasy_bin="$(command -v weasyprint)"
+[[ -n "$pandoc_bin" ]] || skip "pandoc is not installed"
+[[ -n "$weasy_bin" ]] || skip "weasyprint is not installed"
+ln -s "$pandoc_bin" "$BIN/pandoc"
+ln -s "$weasy_bin" "$BIN/weasyprint"
+for c in mkdir mv rm cat head mktemp sort cp tr uname; do
+  ln -s "$(command -v $c)" "$BIN/$c"
+done
+# file: everything is text
+printf '#!/bin/sh\necho text/plain\n' > "$BIN/file"
+chmod +x "$BIN/file"
+
+PY="${CODEWRAP_PY:-}"
+if [[ -z "$PY" ]]; then
+  python3 -m venv "$TMP/venv" >/dev/null 2>&1 \
+    && "$TMP/venv/bin/pip" install -q pypdf >/dev/null 2>&1 \
+    || skip "could not make a venv with pypdf (set CODEWRAP_PY)"
+  PY="$TMP/venv/bin/python"
+fi
+"$PY" -I -c 'import pypdf' 2>/dev/null || skip "$PY has no pypdf"
+
+failed=0
+function pass() { print -r -- "ok: $1" }
+function fail() { print -r -- "FAIL: $1"; print -r -- "    $2"; failed=1 }
+
+command cp "$FIXTURE" "$TMP/work/codewrap.md"
+OUT="$(cd "$TMP/work" && HOME="$TMP/home" TMPDIR="$TMP" XDG_CACHE_HOME="$TMP/cache" zsh -f -c '
+  path=("$2")
+  fpath=("$1/functions" $fpath)
+  export CUSTOM_DIR="$1"
+  autoload -Uz is md-to-pdf md-to-html cheat-help cli-init say problem fix problems col cli-icon
+  md-to-pdf --plain codewrap.md
+' _ "$REPO_DIR" "$BIN" 2>&1)"
+CODE=$?
+[[ $CODE == 0 && -f "$TMP/work/codewrap.pdf" ]] && pass "md-to-pdf prints the fixture" || fail "md-to-pdf prints the fixture" "exit $CODE: $OUT"
+
+text="$("$PY" -I -c 'import sys, pypdf
+print("\n".join(p.extract_text() for p in pypdf.PdfReader(sys.argv[1]).pages))' "$TMP/work/codewrap.pdf" 2>&1)"
+# Rejoin what the filter broke: " \" at a line end, then the indent.
+joined="$(print -r -- "$text" | "$PY" -I -c 'import re, sys; sys.stdout.write(re.sub(r" \\\n\s*", " ", sys.stdin.read()))')"
+lines=("${(@f)joined}")
+
+# Every line in a non-yaml fence is a command that must come back whole.
+local fence="" line
+local -a cmds
+for line in "${(@f)$(<"$FIXTURE")}"; do
+  if [[ "$line" == '```'* ]]; then
+    if [[ -z "$fence" ]]; then fence="${line#\`\`\`}"; [[ -z "$fence" ]] && fence=plain; else fence=""; fi
+  elif [[ -n "$fence" && "$fence" != yaml ]]; then
+    cmds+=("$line")
+  fi
+done
+(( ${#cmds} == 6 )) && pass "the fixture holds 6 commands" || fail "the fixture holds 6 commands" "found ${#cmds}"
+for line in "${cmds[@]}"; do
+  (( ${#line} > 88 )) || fail "fixture line is long" "${line[1,40]}"
+  if (( ${lines[(Ie)$line]} )); then
+    pass "copied text has the command intact: ${line[1,40]}"
+  else
+    fail "copied text has the command intact: ${line[1,40]}" "$text"
+  fi
+done
+
+# No shell line wraps visually: a printed line fits 88 columns, or 117 when
+# codewrap.lua shrinks a block whose token cannot break.
+for line in "${(@f)text}"; do
+  if [[ "$line" =~ '^ *(\$ |kubectl|gh|docker|gcloud|curl|--)' ]] && (( ${#line} > 117 )); then
+    fail "no visual wrap" "$line"
+  fi
+done
+
+(( failed )) && exit 1
+print -r -- "ok: md-to-pdf-codewrap"

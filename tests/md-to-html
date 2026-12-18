@@ -173,7 +173,8 @@ run "$REPO_DIR"
 check "md-to-html: exit 0" "$CODE" 0
 args=("${(@f)$(<"$PANDOC_LOG")}")
 filters=(${(M)args:#--lua-filter=*}) named=(${(M)args:#(file-name|contents|title)=*})
-check "md-to-html: passes both filters" "$filters" "--lua-filter=$REPO_DIR/configs/md/title-and-contents.lua --lua-filter=$FILTER"
+md=$REPO_DIR/configs/md
+check "md-to-html: passes every filter" "$filters" "--lua-filter=$md/copylink.lua --lua-filter=$md/codewrap.lua --lua-filter=$md/checkbox.lua --lua-filter=$md/title-and-contents.lua --lua-filter=$FILTER"
 check "md-to-html: passes the file name and auto" "$named" "file-name=a contents=auto"
 for flag want in --toc always --no-toc never; do
   rm -f "$PANDOC_LOG"
@@ -188,7 +189,7 @@ print "a {}" > "$TMP/custom/configs/md/md.css"
 rm -f "$PANDOC_LOG"
 run "$TMP/custom"
 check "missing filter: exit 1" "$CODE" 1
-[[ "$OUT" == *"title-and-contents.lua"* && ! -e "$PANDOC_LOG" ]]
+[[ "$OUT" == *".lua"* && ! -e "$PANDOC_LOG" ]]
 check "missing filter: named, nothing converted" "$?" 0
 
 (( failed )) && exit 1

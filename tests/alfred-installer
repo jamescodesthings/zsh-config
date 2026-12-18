@@ -1,0 +1,45 @@
+#!/usr/bin/env zsh
+# Tests installers/alfred from a plain zsh with an empty temp HOME: it links
+# the Copy from PDF workflow into ALFRED_PREFS/workflows, backs up a real folder
+# already there, leaves a correct link alone, and does nothing when Alfred's
+# preferences folder is absent. Only basic commands are on PATH; the real
+# installer is never run against the real Alfred.
+# Run: tests/alfred-installer. Exit 1 on any failure.
+
+REPO_DIR="${0:a:h:h}"
+TMP="$(mktemp -d)"; TMP="${TMP:A}"
+trap 'rm -rf "$TMP"' EXIT
+failed=0
+BIN="$TMP/bin"
+mkdir -p "$BIN" "$TMP/home" "$TMP/work"
+for c in mkdir ln mv rm readlink dirname basename cat date uname cp cmp head od tr wc unzip; do ln -s "$(command -v $c)" "$BIN/$c"; done
+check() { if eval "$2"; then print "ok: $1"; else print "FAIL: $1"; print -r -- "    code $CODE: $OUT"; failed=1; fi }
+run() {
+  OUT="$(cd "$TMP/work" && env -i HOME="$TMP/home" PATH="$BIN" ALFRED_PREFS="$PREFS" CUSTOM_DIR="$REPO_DIR" CLI_PLAIN=1 \
+    "${commands[zsh]:-/bin/zsh}" "$REPO_DIR/installers/alfred" 2>&1 < /dev/null)"
+  CODE=$?
+}
+PREFS="$TMP/Alfred.alfredpreferences"
+SRC="$REPO_DIR/configs/alfred/copy-from-pdf"
+TO="$PREFS/workflows/copy-from-pdf"
+
+run
+check "no Alfred: exit 0" '(( CODE == 0 ))'
+check "no Alfred: nothing made" '[[ ! -e $PREFS && ! -e $TMP/home/Library ]]'
+
+mkdir -p "$PREFS/workflows"
+run
+check "links the workflow" '(( CODE == 0 )) && [[ -L $TO && "$(readlink $TO)" == $SRC ]]'
+run
+check "rerun leaves the link alone" '(( CODE == 0 )) && [[ -L $TO && $OUT != *backing* ]]'
+
+CP="$SRC"
+CPL="$(<$CP/info.plist)"
+check "Copy from PDF: bundle id, url-handler trigger copy, decode script with argv" '[[ $CPL == *"<string>com.jmacmillan.copy-from-pdf</string>"* && $CPL == *"<string>alfred.workflow.trigger.external</string>"* && $CPL == *"<key>availableviaurlhandler</key>"$'\n'*"<true/>"* && $CPL == *"<key>triggerid</key>"$'\n'*"<string>copy</string>"* && $CPL == *"<string>./decode \"\$1\"</string>"* && $CPL == *"<key>scriptargtype</key>"$'\n'*"<integer>1</integer>"* && $CPL != *"alfred.workflow.output.clipboard"* && -x $CP/decode ]]'
+check "Copy from PDF: built .alfredworkflow is a zip holding the same info.plist" '[[ -s $CP/copy-from-pdf.alfredworkflow && "$(command head -c 2 $CP/copy-from-pdf.alfredworkflow)" == PK ]] && command unzip -p $CP/copy-from-pdf.alfredworkflow info.plist | command cmp -s - $CP/info.plist && command unzip -p $CP/copy-from-pdf.alfredworkflow decode | command cmp -s - $CP/decode'
+
+rm "$TO"; mkdir "$TO"; print old > "$TO/info.plist"
+run
+check "a real folder is backed up, then linked" '[[ -L $TO && "$(<${TO}_bak/info.plist)" == old ]]'
+
+exit $failed

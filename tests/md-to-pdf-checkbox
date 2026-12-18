@@ -1,0 +1,73 @@
+#!/usr/bin/env zsh
+# Tests that md-to-pdf prints task-list items as ballot box glyphs: it prints
+# the fixture tests/md-to-pdf.d/checkbox.md through the real pandoc and
+# weasyprint (with configs/md/checkbox.lua and md.css), then checks the HTML has
+# U+2610 and U+2611 spans and no <input>, and the PDF text, read with pypdf, has
+# the glyphs before their text. Runs under zsh -f with an empty temp HOME, a
+# temp working folder and a PATH of stubs plus pandoc and weasyprint. pypdf comes
+# from CODEWRAP_PY (a python with pypdf), else a temp venv. Skips when pandoc,
+# weasyprint or pypdf is missing.
+# Run: tests/md-to-pdf-checkbox. Exit 1 on any failure.
+
+REPO_DIR="${0:a:h:h}"
+FIXTURE="$REPO_DIR/tests/md-to-pdf.d/checkbox.md"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+TMP="${TMP:A}"
+BIN="$TMP/bin"
+mkdir -p "$BIN" "$TMP/home" "$TMP/work" "$TMP/cache"
+
+function skip() { print -r -- "skip: md-to-pdf-checkbox: $1"; exit 0 }
+
+local pandoc_bin="$(command -v pandoc)" weasy_bin="$(command -v weasyprint)"
+[[ -n "$pandoc_bin" ]] || skip "pandoc is not installed"
+[[ -n "$weasy_bin" ]] || skip "weasyprint is not installed"
+ln -s "$pandoc_bin" "$BIN/pandoc"
+ln -s "$weasy_bin" "$BIN/weasyprint"
+for c in mkdir mv rm cat head mktemp sort cp tr uname; do
+  ln -s "$(command -v $c)" "$BIN/$c"
+done
+# file: everything is text
+printf '#!/bin/sh\necho text/plain\n' > "$BIN/file"
+chmod +x "$BIN/file"
+
+PY="${CODEWRAP_PY:-}"
+if [[ -z "$PY" ]]; then
+  python3 -m venv "$TMP/venv" >/dev/null 2>&1 \
+    && "$TMP/venv/bin/pip" install -q pypdf >/dev/null 2>&1 \
+    || skip "could not make a venv with pypdf (set CODEWRAP_PY)"
+  PY="$TMP/venv/bin/python"
+fi
+"$PY" -I -c 'import pypdf' 2>/dev/null || skip "$PY has no pypdf"
+
+failed=0
+function pass() { print -r -- "ok: $1" }
+function fail() { print -r -- "FAIL: $1"; print -r -- "    $2"; failed=1 }
+
+command cp "$FIXTURE" "$TMP/work/checkbox.md"
+OUT="$(cd "$TMP/work" && HOME="$TMP/home" TMPDIR="$TMP" XDG_CACHE_HOME="$TMP/cache" zsh -f -c '
+  path=("$2")
+  fpath=("$1/functions" $fpath)
+  export CUSTOM_DIR="$1"
+  autoload -Uz is md-to-pdf md-to-html cheat-help cli-init say problem fix problems col cli-icon
+  md-to-pdf --plain checkbox.md
+  md-to-html --plain -o page.html checkbox.md
+' _ "$REPO_DIR" "$BIN" 2>&1)"
+CODE=$?
+[[ $CODE == 0 && -f "$TMP/work/checkbox.pdf" && -f "$TMP/work/page.html" ]] && pass "md-to-pdf prints the fixture" || fail "md-to-pdf prints the fixture" "exit $CODE: $OUT"
+
+html="$(<"$TMP/work/page.html")"
+[[ "$html" != *'<input'* ]] && pass "no input element" || fail "no input element" "found <input"
+open=$(grep -o 'class="cb">☐<' "$TMP/work/page.html" | wc -l); done_=$(grep -o 'class="cb">☑<' "$TMP/work/page.html" | wc -l)
+(( open == 2 )) && pass "two open glyph spans" || fail "two open glyph spans" "split into $open"
+(( done_ == 1 )) && pass "one done glyph span" || fail "one done glyph span" "split into $done_"
+
+text="$("$PY" -I -c 'import sys, pypdf
+print("\n".join(p.extract_text() for p in pypdf.PdfReader(sys.argv[1]).pages))' "$TMP/work/checkbox.pdf" 2>&1)"
+[[ "$text" == *'☐'*'open item'* ]] && pass "PDF has an open box" || fail "PDF has an open box" "$text"
+[[ "$text" =~ '☑ ?done item' ]] && pass "PDF has a checked box before its text" || fail "PDF has a checked box before its text" "$text"
+[[ "$text" != *'☒'* ]] && pass "no fallback cross box" || fail "no fallback cross box" "$text"
+[[ "$text" == *'plain item one'* ]] && pass "plain bullet list survives" || fail "plain bullet list survives" "$text"
+
+(( failed )) && exit 1
+print -r -- "ok: md-to-pdf-checkbox"

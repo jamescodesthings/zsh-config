@@ -47,6 +47,30 @@ function _md-to-pdf-find() {
   print -rl -- "${(@)${(@o)keyed}#*$'\t'}"
 }
 
+# _md-to-pdf-template <name|file>: resolve --template into MD_TPL (absolute)
+# and MD_ASSETS (--assets, else the template's folder); records a problem and
+# returns 1 when either is missing. A word with no slash that is not a file
+# names configs/md/templates/<word>/template.html. The template is a pandoc
+# template whatever its extension.
+function _md-to-pdf-template() {
+  local spec="$1" root="${CUSTOM_DIR:-$HOME/.custom}/configs/md/templates"
+  if [[ "$spec" != */* && ! -f "$spec" ]]; then
+    spec="$root/$spec/template.html"
+  fi
+  if [[ ! -f "$spec" ]]; then
+    _md-to-pdf-report error "template not found: $1" "ls $root" "bare names are the folders there; or pass a template file"
+    return 1
+  fi
+  MD_TPL="${spec:A}"
+  if is empty "$MD_ASSETS"; then
+    MD_ASSETS="${MD_TPL:h}"
+  elif [[ ! -d "$MD_ASSETS" ]]; then
+    _md-to-pdf-report error "assets folder not found: $MD_ASSETS" "ls -d ${(q)${MD_ASSETS:h}}" "check the path"
+    return 1
+  fi
+  MD_ASSETS="${MD_ASSETS:A}"
+}
+
 # _md-to-pdf-merger: print the merge tool's name, or fail
 function _md-to-pdf-merger() {
   local join="${MD_TO_PDF_JOIN:-/System/Library/Automator/Combine PDF Pages.action/Contents/MacOS/join}"
@@ -82,12 +106,24 @@ function md-to-pdf() {
   cli-init "$@"
   set -- "${@:#(--plain|-q|--quiet|-v|--verbose)}"
 
-  local combine=0 force=0
+  # MD_TPL, MD_ASSETS and MD_KEEP_HTML reach _md-to-pdf-one by dynamic scope
+  # MD_NO_COPY reaches _md-to-pdf-one too
+  local combine=0 force=0 MD_TPL="" MD_ASSETS="" MD_KEEP_HTML=0 tpl_spec="" MD_NO_COPY=0
   local -a dirs files
   while (( $# )); do
     case "$1" in
       --combine) combine=1 ;;
       -f|--force) force=1 ;;
+      --html) MD_KEEP_HTML=1 ;;
+      --no-copy) MD_NO_COPY=1 ;;
+      --template|--assets)
+        if (( $# < 2 )) || is empty "$2"; then
+          say fail "md-to-pdf: $1 needs a value: md-to-pdf $1 <${1#--}> file.md"
+          return 2
+        fi
+        if [[ "$1" == --template ]]; then tpl_spec="$2"; else MD_ASSETS="$2"; fi
+        shift
+        ;;
       -r|--recursive)
         if (( $# < 2 )) || is empty "$2"; then
           say fail "md-to-pdf: $1 needs a folder: md-to-pdf -r [dir]"
@@ -105,6 +141,14 @@ function md-to-pdf() {
     esac
     shift
   done
+
+  if is empty "$tpl_spec" && is not empty "$MD_ASSETS"; then
+    say fail "md-to-pdf: --assets goes with --template: md-to-pdf --template <file> --assets <dir> file.md"
+    return 2
+  fi
+  if is not empty "$tpl_spec"; then
+    _md-to-pdf-template "$tpl_spec" || { problems; return 2; }
+  fi
 
   local d found
   for d in $dirs; do
@@ -239,12 +283,25 @@ function _md-to-pdf-one() {
   {
     # md-to-html checks the input and pandoc, and labels its errors as ours.
     local MD_CALLER=md-to-pdf
-    md-to-html --no-toc -o "$workdir/$name.html" -- "$input"
+    local -a html_args=(--no-toc -o "$workdir/$name.html")
+    is not empty "$MD_TPL" && html_args+=(--template "$MD_TPL" --assets "$MD_ASSETS")
+    (( MD_NO_COPY )) && html_args+=(--no-copy)
+    md-to-html "${html_args[@]}" -- "$input"
     local html_status=$?
     if (( interrupted )); then
       return 130
     elif (( html_status != 0 )); then
       return 1
+    fi
+
+    # --html keeps the intermediate html beside the pdf; otherwise it goes
+    # with the temp dir
+    if (( MD_KEEP_HTML )); then
+      if command cp -f -- "$workdir/$name.html" "${input:h}/$name.html"; then
+        say ok "wrote ${input:h}/$name.html"
+      else
+        _md-to-pdf-report warning "could not keep ${input:h}/$name.html"
+      fi
     fi
 
     if is not available weasyprint; then
@@ -260,12 +317,14 @@ function _md-to-pdf-one() {
     local fontconfig="${FONTCONFIG_FILE:-${CUSTOM_DIR:-$HOME/.custom}/configs/fontconfig/no-color-emoji.conf}"
     [[ -r "$fontconfig" ]] || fontconfig="${FONTCONFIG_FILE:-}"
     # Relative links become absolute file links. The html sits in a temp
-    # folder that is deleted, so resolve them against the source's folder.
-    local base="${${input:h}:a}/"
+    # folder that is deleted, so resolve them against the source's folder;
+    # a template resolves against its assets folder instead.
+    local -a weasy_args=(--base-url "${${input:h}:a}/")
+    is not empty "$MD_TPL" && weasy_args=(--base-url "$MD_ASSETS")
     if [[ -n "$fontconfig" ]]; then
-      messages="$(FONTCONFIG_FILE="$fontconfig" weasyprint "$workdir/$name.html" "$pdf" --base-url "$base" 2>&1)"
+      messages="$(FONTCONFIG_FILE="$fontconfig" weasyprint "$workdir/$name.html" "$pdf" "${weasy_args[@]}" 2>&1)"
     else
-      messages="$(weasyprint "$workdir/$name.html" "$pdf" --base-url "$base" 2>&1)"
+      messages="$(weasyprint "$workdir/$name.html" "$pdf" "${weasy_args[@]}" 2>&1)"
     fi
     local weasyprint_status=$?
     if (( interrupted )); then

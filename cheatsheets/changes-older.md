@@ -4,6 +4,7 @@
 
 # Earlier
 
+- `hap`, `had`, `hadn 41` - 2026-12-06, the pick splits in two: hap walks the answers you owe, had the steps you do by hand, and hadn closes an action (had used to). More: `cheat aliases claude`
 - `hub stop all` - 2026-12-03, stop within a minute: ask, wait 30s, force the rest onto a wip branch; hub up resumes the busy ones. More: `cheat hub stop`
 - `hub clear robot --now` - 2026-12-02, force clear: no safe-point ask, work saved on a wip branch, fresh start on the next send; hub status shows ctx% bands and cost. More: `cheat hub clear`
 - `md-to-pdf notes.md` - 2026-12-02, emoji print in monochrome Noto Emoji, so Acrobat no longer warns it cannot extract Apple Color Emoji. More: `cheat md-to-pdf`

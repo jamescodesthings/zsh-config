@@ -6,6 +6,9 @@
 # Options
 
 - `-o`, `--output <file>` - write one file elsewhere (ends in .html or .htm, not the input)
+- `--template <file>` - render through a pandoc template file (path only; `md-to-pdf` also takes a bare name)
+- `--assets <dir>` - folder of css and fonts for the template (default: its folder); its `style.css` replaces md.css
+- `--no-copy` - no copy links under zsh, sh and bash blocks (also `MD_TO_PDF_NO_COPY=1`)
 - `--toc` - add a contents list, however short the page
 - `--no-toc` - never add one
 - `--help` - show usage

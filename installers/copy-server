@@ -1,0 +1,53 @@
+#!/usr/bin/env zsh
+# copy-server (macOS): runs configs/copy-server/copy-server.py as the login
+# agent com.zsh-config.copy-server on 127.0.0.1:8767, so the "copy" links
+# md-to-pdf puts under shell blocks work from Preview. Writes the plist into
+# ~/Library/LaunchAgents (LAUNCH_AGENTS_DIR overrides), then reloads it with
+# launchctl. Skips on other systems and when /usr/bin/python3 is missing.
+# Rerunning is safe: the plist is rewritten and the agent restarted.
+
+source "${0:a:h}/_stub"
+
+{
+  if ! is osx; then
+    say info "skipping: copy-server is macOS only"
+    exit 0
+  fi
+  local py="${COPY_SERVER_PYTHON:-/usr/bin/python3}"
+  if [[ ! -x "$py" ]]; then
+    say info "skipping: $py not found (xcode-select --install provides it)"
+    exit 0
+  fi
+  local label=com.zsh-config.copy-server
+  local dir="${LAUNCH_AGENTS_DIR:-$HOME/Library/LaunchAgents}"
+  local plist="$dir/$label.plist" script="$REPO_DIR/configs/copy-server/copy-server.py"
+  local logdir="${COPY_SERVER_LOG_DIR:-$REPO_DIR/logs/copy-server}"
+  command mkdir -p "$dir" "$logdir"
+  local tmp="$plist.tmp.$$"
+  {
+    print -r -- '<?xml version="1.0" encoding="UTF-8"?>'
+    print -r -- '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
+    print -r -- '<plist version="1.0"><dict>'
+    print -r -- "  <key>Label</key><string>$label</string>"
+    print -r -- "  <key>ProgramArguments</key><array><string>$py</string><string>-I</string><string>$script</string></array>"
+    print -r -- '  <key>RunAtLoad</key><true/>'
+    print -r -- '  <key>KeepAlive</key><true/>'
+    print -r -- "  <key>StandardOutPath</key><string>$logdir/out.log</string>"
+    print -r -- "  <key>StandardErrorPath</key><string>$logdir/err.log</string>"
+    print -r -- '</dict></plist>'
+  } > "$tmp" && command mv -f "$tmp" "$plist" || {
+    problem "could not write $plist"
+    fix "ls -ld ${(q)dir}" "check the folder"
+    problems; exit 1
+  }
+  local domain="gui/$(id -u)"
+  command launchctl bootout "$domain/$label" 2>/dev/null
+  if command launchctl bootstrap "$domain" "$plist"; then
+    say ok "copy-server running on 127.0.0.1:8767 ($label)"
+  else
+    problem "launchctl could not load $label"
+    fix "launchctl bootstrap $domain ${(q)plist}" "load it by hand to see the error"
+  fi
+  problems || exit 1
+  exit 0
+}

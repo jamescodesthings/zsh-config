@@ -1,0 +1,154 @@
+#!/usr/bin/env zsh
+# Tests md-to-pdf's --template, --assets and --html from a plain zsh -f, with an
+# empty temp HOME, a temp working folder and PATH holding only stubs: pandoc and
+# weasyprint log their argv and copy text around, file says everything is text.
+# No real converter runs. A last check runs configs/md/trailing-box.lua through
+# the real pandoc (skipped when pandoc is absent).
+# Run: tests/md-to-pdf-template. Exit 1 on any failure.
+
+REPO_DIR="${0:a:h:h}"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+TMP="${TMP:A}"
+BIN="$TMP/bin"
+mkdir -p "$BIN" "$TMP/home" "$TMP/work"
+for c in mkdir mv rm cat head mktemp sort cp tr uname; do
+  ln -s "$(command -v $c)" "$BIN/$c"
+done
+
+cat > "$BIN/pandoc" <<'S'
+#!/bin/sh
+[ "$1" = --version ] && { echo "pandoc 3.1"; exit 0; }
+printf '%s\n' "$@" >> "$PANDOC_LOG"
+echo "--" >> "$PANDOC_LOG"
+in="$1"; out=""
+for a; do case "$a" in --output=*) out="${a#--output=}" ;; esac; done
+printf 'HTML:%s\n' "$in" > "$out"
+S
+printf '#!/bin/sh\necho text/plain\n' > "$BIN/file"
+cat > "$BIN/weasyprint" <<'S'
+#!/bin/sh
+printf '%s\n' "$@" >> "$WEASY_LOG"
+echo "--" >> "$WEASY_LOG"
+cat "$1" > "$2"
+S
+chmod +x "$BIN"/*
+export PANDOC_LOG="$TMP/pandoc.log" WEASY_LOG="$TMP/weasy.log"
+
+failed=0
+function pass() { print -r -- "ok: $1" }
+function fail() { print -r -- "FAIL: $1"; print -r -- "    $2"; failed=1 }
+function check() { if [[ "$2" == "$3" ]]; then pass "$1"; else fail "$1" "got:  $2
+want: $3"; fi }
+function has() { if [[ "$2" == *"$3"* ]]; then pass "$1"; else fail "$1" "missing: $3
+in: $2"; fi }
+function lacks() { if [[ "$2" != *"$3"* ]]; then pass "$1"; else fail "$1" "unexpected: $3
+in: $2"; fi }
+
+function run() {
+  : > "$PANDOC_LOG"; : > "$WEASY_LOG"
+  OUT="$(cd "$TMP/work" && HOME="$TMP/home" TMPDIR="$TMP" zsh -f -c '
+    path=("$2")
+    fpath=("$1/functions" $fpath)
+    export CUSTOM_DIR="$1"
+    autoload -Uz is md-to-pdf md-to-html cheat-help cli-init say problem fix problems col cli-icon
+    shift 2
+    md-to-pdf --plain "$@"
+  ' _ "$REPO_DIR" "$BIN" "$@" 2>&1)"
+  CODE=$?
+  PANDOC="$(<"$PANDOC_LOG")"
+  WEASY="$(<"$WEASY_LOG")"
+}
+
+rm -rf "$TMP/work"; mkdir -p "$TMP/work/tpl/css" "$TMP/work/other"
+print "# hi" > "$TMP/work/note.md"
+print '<html>$body$</html>' > "$TMP/work/tpl/page.ejs"
+print 'body{}' > "$TMP/work/tpl/style.css"
+W="$TMP/work"
+
+# no flags: today's behaviour, no template and no kept html
+run note.md
+check "default: exit 0" "$CODE" 0
+lacks "default: pandoc gets no --template" "$PANDOC" "--template"
+has "default: weasyprint base url is the source folder" "$WEASY" "--base-url
+$W/"
+[[ ! -e "$W/note.html" ]] && pass "default: no html left behind" || fail "default: no html left behind"
+[[ -f "$W/note.pdf" ]] && pass "default: pdf written" || fail "default: pdf written" "$OUT"
+
+# --template with any extension reaches pandoc; assets default to its folder
+run --template tpl/page.ejs note.md
+check "--template file: exit 0" "$CODE" 0
+has "--template: pandoc argv" "$PANDOC" "--template=$W/tpl/page.ejs"
+has "--template: weasyprint base url is the template's folder" "$WEASY" "--base-url
+$W/tpl"
+has "--template: style.css beside it is the stylesheet" "$PANDOC" "--css=$W/tpl/style.css"
+has "--template: resource path holds the assets" "$PANDOC" "$W/tpl"
+has "--template: trailing-box filter runs" "$PANDOC" "trailing-box.lua"
+lacks "--template: html still deleted" "$(ls "$W")" "note.html"
+
+# --assets overrides the folder
+run --template tpl/page.ejs --assets other note.md
+check "--assets: exit 0" "$CODE" 0
+has "--assets: weasyprint base url" "$WEASY" "--base-url
+$W/other"
+has "--assets: resource path" "$PANDOC" "$W/other"
+lacks "--assets: no style.css in an assets folder without one" "$PANDOC" "--css=$W/other"
+
+# --assets without --template is a usage error
+run --assets other note.md
+check "--assets alone: exit 2" "$CODE" 2
+
+# a missing assets folder
+run --template tpl/page.ejs --assets nope note.md
+check "missing assets: exit non-zero" "$((CODE != 0))" 1
+has "missing assets: names it" "$OUT" "nope"
+
+# a bare name resolves under configs/md/templates/<name>/template.html
+run --template default note.md
+check "--template default: exit 0" "$CODE" 0
+has "bare name: template path" "$PANDOC" "--template=$REPO_DIR/configs/md/templates/default/template.html"
+has "bare name: assets are its folder" "$WEASY" "--base-url
+$REPO_DIR/configs/md/templates/default"
+has "bare name: its style.css" "$PANDOC" "--css=$REPO_DIR/configs/md/templates/default/style.css"
+
+# a missing template exits non-zero with a problem and a fix
+run --template nothere note.md
+check "missing template: exit non-zero" "$((CODE != 0))" 1
+has "missing template: problem line" "$OUT" "md-to-pdf: template not found: nothere"
+has "missing template: fix line" "$OUT" "ls $REPO_DIR/configs/md/templates"
+[[ ! -e "$W/note.pdf.new" && -z "$PANDOC" ]] && pass "missing template: nothing converted" || fail "missing template: nothing converted" "$PANDOC"
+run --template tpl/gone.html note.md
+check "missing template file: exit non-zero" "$((CODE != 0))" 1
+run --template
+check "--template without a value: exit 2" "$CODE" 2
+
+# --html keeps the intermediate beside the pdf
+rm -f "$W/note.pdf"
+run --html note.md
+check "--html: exit 0" "$CODE" 0
+check "--html: kept html" "$(<"$W/note.html" 2>/dev/null)" "HTML:note.md"
+[[ -f "$W/note.pdf" ]] && pass "--html: pdf written" || fail "--html: pdf written"
+rm -f "$W/note.html"
+run --html --template tpl/page.ejs note.md
+check "--html with a template: kept" "$([[ -f "$W/note.html" ]] && print yes)" yes
+rm -f "$W/note.html"
+
+# the template flags are not given to other tools without --template
+run -r other
+check "-r with no markdown: exit 1" "$CODE" 1
+
+# the real pandoc turns a trailing box into a span
+if command -v pandoc >/dev/null 2>&1; then
+  print -r -- $'- buy milk ☐\n- call home ☑\n\nA line ends here ☐\nnext line\n\nNo box here.' > "$W/box.md"
+  pandoc "$W/box.md" --from=gfm+task_lists --to=html5 --lua-filter="$REPO_DIR/configs/md/trailing-box.lua" -o "$W/box.html"
+  html="$(<"$W/box.html")"
+  has "trailing-box: open box in a span" "$html" '<span class="tb">☐</span>'
+  has "trailing-box: done box in a span" "$html" '<span class="tb">☑</span>'
+  has "trailing-box: paragraph line end" "$html" 'A line ends here<span class="tb">☐</span>'
+  lacks "trailing-box: plain text untouched" "${html#*No box here}" 'class="tb"'
+else
+  print -r -- "skip: trailing-box: pandoc is not installed"
+fi
+
+(( failed )) && exit 1
+print -r -- "ok: md-to-pdf-template"

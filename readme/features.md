@@ -20,7 +20,7 @@ Every file in `functions/` is autoloaded as a zsh function of the same name.
 
 - `j` is a z directory jumper. `j alias add|show|rename|rm|list` keeps fixed bookmarks.
 - `hist` searches, lists, moves and cleans shell history.
-- `md-to-html` and `md-to-pdf` convert markdown with pandoc and WeasyPrint, using one stylesheet. Web links on the html page open in a new tab, the frontmatter title heads the page, and longer pages get a contents list. `md-to-pdf -r <dir> --combine` joins a folder of notes into one pdf.
+- `md-to-html` and `md-to-pdf` convert markdown with pandoc and WeasyPrint, using one stylesheet; task-list items print as ☐ and ☑ glyphs. Web links on the html page open in a new tab, the frontmatter title heads the page, and longer pages get a contents list. `md-to-pdf -r <dir> --combine` joins a folder of notes into one pdf. Shell blocks carry a small copy link that works from Preview: a local server on 127.0.0.1 (a login agent, this Mac only) puts the block on the clipboard; `--no-copy` leaves the links out. `md-to-pdf --template` renders through a pandoc template, and long shell lines wrap so a copied command still runs.
 - `key` keeps named keys in a local store and syncs them with 1Password. `wipcrypt` encrypts and decrypts a plaintext tree with such a key. Neither puts a key in argv, a log or the screen.
 - `is` is a predicate used throughout: `is available brew`, `is osx`, `is linux`.
 - Smaller tools cover compressing images and pdfs, git clean-ups, installing from GitHub releases and linking config files.

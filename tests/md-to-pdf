@@ -207,7 +207,7 @@ blue dark "$dark" "#2b2b2b"
 [[ "$css" =~ 'a\[href\] \{([^}]*)\}' ]]; rule="$match[1]"
 [[ "$rule" == *"color: var(--link);"* && "$rule" == *"text-decoration: underline;"* ]] \
   && pass "css: links take the link colour and an underline" || fail "css: links take the link colour and an underline" "$rule"
-[[ "$css" != *"text-decoration: none"* && "$print_css" != *"--link"* ]] \
+[[ "${(F)${(@f)css}:#*copy-link*}" != *"text-decoration: none"* && "$print_css" != *"--link"* ]] \
   && pass "css: print keeps the link style" || fail "css: print keeps the link style"
 
 # usage errors
@@ -218,6 +218,10 @@ check "-r with a missing folder: exit 2" "$CODE" 2
 mkdir -p "$TMP/empty"
 run "$TMP/empty" -r .
 check "-r with no markdown: exit 1" "$CODE" 1
+
+# Emoji come from Noto Emoji (monochrome, embeds cleanly), not Apple Color
+# Emoji, which Acrobat cannot extract (#341)
+check "the Brewfile installs Noto Emoji" "$(grep -c '^cask "font-noto-emoji"' "$REPO_DIR/configs/brew/Brewfile")" 1
 
 (( failed )) && exit 1
 print -r -- "ok: md-to-pdf"

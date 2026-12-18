@@ -1,0 +1,21 @@
+#!/usr/bin/env zsh
+# Builds Copy from PDF.alfredworkflow (a zip of info.plist and icon.png) in
+# this folder. Run after editing info.plist; commit both. Double-click the
+# built file to import it, or let installers/alfred link the folder.
+source "${0:a:h:h:h:h}/installers/_stub"
+{
+  local dir="${0:a:h}" out="${0:a:h}/copy-from-pdf.alfredworkflow"
+  local f
+  for f in info.plist icon.png decode; do
+    [[ -f "$dir/$f" ]] || { problem "missing $dir/$f"; fix "git checkout -- configs/alfred/copy-from-pdf/$f" "restore it"; problems; exit 1; }
+  done
+  command rm -f -- "$out"
+  if (cd "$dir" && command zip -q -X "$out" info.plist icon.png decode); then
+    say ok "built $out"
+  else
+    problem "could not zip the workflow"
+    fix "zip --version" "check zip is installed"
+  fi
+  problems || exit 1
+  exit 0
+}

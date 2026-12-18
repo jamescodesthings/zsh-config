@@ -1,0 +1,11 @@
+#!/bin/sh
+# Copy from PDF's Run Script: $1 is the block base64url-encoded (A-Z a-z
+# 0-9 - _, padding optional), so Alfred has nothing to unescape. Decodes it
+# and puts the exact bytes on the clipboard with pbcopy. Never runs it.
+s=$(printf '%s' "$1" | tr -- '-_' '+/' | tr -d '=')
+case $(( ${#s} % 4 )) in
+  2) s="$s==" ;;
+  3) s="$s=" ;;
+  1) echo "copy-from-pdf: not base64url: $1" >&2; exit 1 ;;
+esac
+printf '%s' "$s" | base64 -d | pbcopy

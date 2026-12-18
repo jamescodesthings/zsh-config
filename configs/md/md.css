@@ -79,11 +79,14 @@ nav.contents ul { margin-block: 0; }
 
 strong { font-weight: 600; }
 
-li > input[type="checkbox"] {
-  width: 1.1em; height: 1.1em;
-  margin-right: 0.6em;
-  vertical-align: -0.15em;
-  accent-color: currentColor;
+/* checkbox.lua turns a task-list item into a glyph span: U+2610 open, U+2611
+   done. DejaVu Sans has both; the body fonts do not. The span hangs in the
+   gutter where a bullet would sit. */
+div.task-list > ul { list-style: none; padding-left: 1.4em; }
+span.cb {
+  font-family: "DejaVu Sans", "Apple Symbols", "Arial Unicode MS", sans-serif;
+  font-size: 1em; line-height: 1;
+  display: inline-block; width: 1.4em; margin-left: -1.4em;
 }
 
 blockquote {
@@ -169,6 +172,11 @@ a[href] {
   h2 { font-size: 1.25rem; margin-block: 1.4rem 0.6rem; }
   h3 { font-size: 1.08rem; margin-block: 1rem 0.45rem; }
   h1, h2, h3 { break-after: avoid; }
+  /* 8pt code fits about 95 columns between the margins, so fewer lines wrap;
+     codewrap.lua breaks longer shell lines with " \" before print. */
+  pre { font-size: 8pt; }
+  /* codewrap.lua: a token too long to wrap prints unwrapped at a fitted size. */
+  pre.cw-fit, pre.cw-fit code { white-space: pre; overflow-wrap: normal; font-size: var(--cw-size, 6pt); }
   /* Short blocks stay whole. Tables and code blocks may run across pages,
      since keeping a long one whole pushes it to the next page and leaves the
      rest of the current page empty. A table breaks between rows, never inside
@@ -176,3 +184,7 @@ a[href] {
   blockquote, li, tr { break-inside: avoid; }
   thead { display: table-header-group; }
 }
+
+/* copylink.lua: a small "copy" link under each zsh, sh and bash block. */
+.copy-link-row { margin: -0.6rem 0 1rem; text-align: right; font-size: 7pt; }
+.copy-link-row a.copy-link { color: #888; text-decoration: none; }

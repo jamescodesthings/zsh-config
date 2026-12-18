@@ -1,0 +1,132 @@
+#!/usr/bin/env zsh
+# Tests the copy links md-to-pdf puts under shell code blocks. Part one runs
+# md-to-pdf and md-to-html from a plain zsh -f with an empty temp HOME and a
+# PATH of stubs (pandoc logs its arguments, weasyprint copies, file says
+# text): configs/md/copylink.lua is passed before codewrap.lua by default and
+# left out by md-to-pdf --no-copy, md-to-html --no-copy and
+# MD_TO_PDF_NO_COPY=1. Part two feeds markdown through pandoc with only the
+# filter, html out, and checks the link; it skips when pandoc is missing.
+# Run: tests/md-to-pdf-copylink. Exit 1 on any failure.
+
+REPO_DIR="${0:a:h:h}"
+TMP="$(mktemp -d)"; TMP="${TMP:A}"
+trap 'rm -rf "$TMP"' EXIT
+BIN="$TMP/bin"
+mkdir -p "$BIN" "$TMP/home" "$TMP/work"
+for c in mkdir mv rm cat head mktemp cp tr uname; do ln -s "$(command -v $c)" "$BIN/$c"; done
+cat > "$BIN/pandoc" <<'S'
+#!/bin/sh
+[ "$1" = --version ] && { echo "pandoc 3.1"; exit 0; }
+printf '%s\n' "$@" > "$PANDOC_LOG"
+for a; do case "$a" in --output=*) echo html > "${a#--output=}" ;; esac; done
+S
+printf '#!/bin/sh\necho text/plain\n' > "$BIN/file"
+printf '#!/bin/sh\ncat "$1" > "$2"\n' > "$BIN/weasyprint"
+chmod +x "$BIN"/*
+export PANDOC_LOG="$TMP/pandoc.log"
+print -r -- '# t' > "$TMP/work/a.md"
+
+failed=0
+function check() { if eval "$2"; then print -r -- "ok: $1"; else print -r -- "FAIL: $1"; print -r -- "    code $CODE: $OUT"; failed=1; fi }
+# run <tool> <args...>; extra env goes before the call as RUN_ENV
+function run() {
+  : > "$PANDOC_LOG"
+  OUT="$(cd "$TMP/work" && env -i HOME="$TMP/home" TMPDIR="$TMP" PATH="$BIN" PANDOC_LOG="$PANDOC_LOG" ${=RUN_ENV} "${commands[zsh]:-/bin/zsh}" -f -c '
+    fpath=("$1/functions" $fpath)
+    export CUSTOM_DIR="$1"
+    autoload -Uz is md-to-pdf md-to-html cheat-help cli-init say problem fix problems col cli-icon
+    tool="$2"; shift 2
+    $tool --plain "$@"
+  ' _ "$REPO_DIR" "$@" 2>&1)"
+  CODE=$?
+  LOG="$(<$PANDOC_LOG)"
+}
+COPY="--lua-filter=$REPO_DIR/configs/md/copylink.lua"
+WRAP="--lua-filter=$REPO_DIR/configs/md/codewrap.lua"
+
+RUN_ENV=""
+run md-to-pdf a.md
+check "md-to-pdf: exit 0" '(( CODE == 0 ))'
+check "md-to-pdf: copylink.lua is passed" '[[ $LOG == *"$COPY"* ]]'
+check "md-to-pdf: copylink.lua comes before codewrap.lua" '[[ ${LOG%%$WRAP*} == *"$COPY"* ]]'
+run md-to-pdf --no-copy a.md
+check "md-to-pdf --no-copy: exit 0, no copylink.lua" '(( CODE == 0 )) && [[ $LOG == *"$WRAP"* && $LOG != *copylink* ]]'
+RUN_ENV="MD_TO_PDF_NO_COPY=1"
+run md-to-pdf a.md
+check "MD_TO_PDF_NO_COPY=1: no copylink.lua" '(( CODE == 0 )) && [[ $LOG == *"$WRAP"* && $LOG != *copylink* ]]'
+RUN_ENV="MD_TO_PDF_NO_COPY=0"
+run md-to-pdf a.md
+check "MD_TO_PDF_NO_COPY=0: links stay" '[[ $LOG == *"$COPY"* ]]'
+RUN_ENV=""
+run md-to-html --no-copy a.md
+check "md-to-html --no-copy: no copylink.lua" '(( CODE == 0 )) && [[ $LOG != *copylink* ]]'
+run md-to-html a.md
+check "md-to-html: copylink.lua by default" '[[ $LOG == *"$COPY"* ]]'
+
+# Part two: the filter itself, through pandoc, then copy-server (on a free
+# port, stub pbcopy) and the Alfred decode script, byte for byte
+if ! command -v pandoc >/dev/null; then
+  print -r -- "skip: pandoc not installed, filter output not checked"
+  exit $failed
+fi
+DEC="$REPO_DIR/configs/alfred/copy-from-pdf/decode"
+SRV="$REPO_DIR/configs/copy-server/copy-server.py"
+printf '#!/bin/sh\ncat > "$CLIP"\n' > "$BIN/pbcopy"; chmod +x "$BIN/pbcopy"
+for c in tr base64 sh; do ln -sf "$(command -v $c)" "$BIN/$c"; done
+base='http://127.0.0.1:8767/copy?b='
+# copy-server on a free port with the stub pbcopy; python3 -I, stdlib only
+: > "$TMP/clip"
+CLIP="$TMP/clip" COPY_SERVER_PORT=0 COPY_SERVER_PBCOPY="$BIN/pbcopy" python3 -I "$SRV" > "$TMP/port" 2>/dev/null &
+SRV_PID=$!
+trap 'kill $SRV_PID 2>/dev/null; rm -rf "$TMP"' EXIT
+for i in {1..50}; do [[ -s $TMP/port ]] && break; sleep 0.1; done
+PORT="$(<$TMP/port)"
+# get <query> [Sec-Fetch-Site]: prints the status code, never the network beyond 127.0.0.1
+function get() {
+  python3 -I -c '
+import sys, urllib.request, urllib.error
+r = urllib.request.Request("http://127.0.0.1:%s%s" % (sys.argv[1], sys.argv[2]))
+if sys.argv[3]: r.add_header("Sec-Fetch-Site", sys.argv[3])
+try: print(urllib.request.urlopen(r, timeout=5).status)
+except urllib.error.HTTPError as e: print(e.code)
+' "$PORT" "$1" "${2:-}"
+}
+# roundtrip <name> <block text>: pandoc + copylink.lua, take b=, ask the
+# server for it (and the Alfred decode script, which Acrobat users keep),
+# compare the clipboard with the text byte for byte
+function roundtrip() {
+  local fence='```' text="$2"
+  print -r -- "$fence${3:-zsh}"$'\n'"$text"$'\n'"$fence" > "$TMP/r.md"
+  HTML="$(command pandoc "$TMP/r.md" -t html5 --lua-filter="$REPO_DIR/configs/md/copylink.lua" --lua-filter="$REPO_DIR/configs/md/codewrap.lua")"
+  local arg="${${HTML#*${base}}%%\"*}"
+  : > "$TMP/clip"
+  local st="$(get "/copy?b=$arg" none)"
+  CODE=$?; OUT="status=$st arg=$arg clip=$(<$TMP/clip)"
+  check "$1: link is the 127.0.0.1 address with base64url only" '[[ $HTML == *"$base"* && $arg != *[^A-Za-z0-9_-]* ]]'
+  check "$1: server copies byte-exact" '[[ $st == 200 && "$(<$TMP/clip; print -n x)" == "$text"x ]]'
+  : > "$TMP/clip"
+  env -i PATH="$BIN" CLIP="$TMP/clip" "$DEC" "$arg"
+  check "$1: Alfred decode still byte-exact" '[[ "$(<$TMP/clip; print -n x)" == "$text"x ]]'
+}
+roundtrip "backslash-n and quotes" "curl -s -o /dev/null -w '%{http_code}\n' \"https://x.test/a?b=1&c=2\""
+roundtrip "dollars, backticks, backslashes" 'echo "$HOME ${PATH%%:*} $(date) `id`" \\t \\\\ \n'
+roundtrip "multi-line block" $'cd /tmp\nprintf "%s\\n" one two\nexport A=\'b c\''
+roundtrip "one and two byte tails" 'ab'
+roundtrip "bash block" 'x=1' bash
+long="git log --oneline --decorate --graph --all --since=2.weeks --author=someone --format='%h %s' | head -n 40 | tee /tmp/out"
+roundtrip "long line: link holds it before codewrap wraps it" "$long"
+check "long line: printed text is wrapped onto a second line" '[[ $HTML == *cb1-2* ]]'
+print -r -- $'```python\nprint(1)\n```\n\n```\nplain\n```' > "$TMP/n.md"
+HTML="$(command pandoc "$TMP/n.md" -t html5 --lua-filter="$REPO_DIR/configs/md/copylink.lua")"
+check "no link for python or unlabelled blocks" '[[ $HTML != *copy-link* ]]'
+: > "$TMP/clip"; OUT=""
+check "server: a web page's request (Sec-Fetch-Site cross-site) is refused, clipboard untouched" '[[ $(get "/copy?b=eA" cross-site) == 403 && ! -s $TMP/clip ]]'
+check "server: no Sec-Fetch-Site header is accepted" '[[ $(get "/copy?b=eA") == 200 && $(<$TMP/clip) == x ]]'
+check "server: a bad length is a 400" '[[ $(get "/copy?b=abcde" none) == 400 ]]'
+check "server: characters outside base64url are a 400" '[[ $(get "/copy?b=a%2Bb" none) == 400 ]]'
+check "server: other paths are 404, /health is 200" '[[ $(get /x) == 404 && $(get /health) == 200 ]]'
+RUN_ENV=""; print -r -- $'```zsh\nx\n```' > "$TMP/m.md"
+HTML="$(MD_COPY_URL='alfred://x?argument=' command pandoc "$TMP/m.md" -t html5 --lua-filter="$REPO_DIR/configs/md/copylink.lua")"
+check "MD_COPY_URL replaces the address" '[[ $HTML == *"alfred://x?argument=eA"* ]]'
+check "decode rejects a bad length" '! env -i PATH="$BIN" CLIP="$TMP/clip" "$DEC" abcde 2>/dev/null'
+exit $failed
